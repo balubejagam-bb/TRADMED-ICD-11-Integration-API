@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Traditional Medicine Terms - Admin Panel{% endblock %}
+
+{% block body_class %}class="admin-page"{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-leaf"></i> Traditional Medicine Terms</h2>
+                <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Admin
+                </a>
+            </div>
+
+            <!-- Terms Table -->
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list"></i> TRADMED Terms Database
+                        <span class="badge bg-light text-dark ms-2">{{ terms.total }} total</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Term ID</th>
+                                    <th>Name</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>System</th>
+                                    <th>Created</th>
+                                    <th>Mappings</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if terms.items %}
+                                    {% for term in terms.items %}
+                                    <tr>
+                                        <td>{{ term.id }}</td>
+                                        <td><code>{{ term.term_id }}</code></td>
+                                        <td><strong>{{ term.name }}</strong></td>
+                                        <td>
+                                            <small>
+                                                {{ term.description[:60] if term.description else '-' }}
+                                                {% if term.description and term.description|length > 60 %}...{% endif %}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            {% if term.category %}
+                                                <span class="badge bg-info">{{ term.category }}</span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if term.system %}
+                                                <small class="text-muted">{{ term.system }}</small>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <small>{{ term.created_at.strftime('%Y-%m-%d') if term.created_at else 'N/A' }}</small>
+                                        </td>
+                                        <td>
+                                            {% set mapping_count = term.mappings|length if term.mappings else 0 %}
+                                            {% if mapping_count > 0 %}
+                                                <span class="badge bg-primary">{{ mapping_count }}</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">0</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted">
+                                            <i class="fas fa-info-circle"></i> No traditional medicine terms found
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if terms.pages > 1 %}
+                    <nav aria-label="Terms pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if terms.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.tradmed_terms', page=terms.prev_num) }}">
+                                        <i class="fas fa-chevron-left"></i> Previous
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-chevron-left"></i> Previous</span>
+                                </li>
+                            {% endif %}
+
+                            {% for page_num in terms.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                                {% if page_num %}
+                                    <li class="page-item {% if page_num == terms.page %}active{% endif %}">
+                                        <a class="page-link" href="{{ url_for('admin.tradmed_terms', page=page_num) }}">
+                                            {{ page_num }}
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if terms.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.tradmed_terms', page=terms.next_num) }}">
+                                        Next <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Next <i class="fas fa-chevron-right"></i></span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Info Card -->
+            <div class="card mt-3 border-success">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-info-circle text-success"></i> About TRADMED Terms</h6>
+                    <ul class="mb-0">
+                        <li>Traditional medicine terms from various cultural medical systems</li>
+                        <li>These terms are mapped to ICD-11 codes for standardization</li>
+                        <li>Terms can be categorized by system (Ayurveda, TCM, Unani, etc.)</li>
+                        <li>Mappings count shows how many ICD-11 associations exist for each term</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

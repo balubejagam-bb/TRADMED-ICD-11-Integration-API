@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Send Notification - Admin Panel{% endblock %}
+
+{% block body_class %}class="admin-page"{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-paper-plane"></i> Send Notification</h2>
+                <a href="{{ url_for('admin.notifications') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Notifications
+                </a>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-bell"></i> Create New Notification</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('admin.send_notification') }}" id="notificationForm">
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label">
+                                <i class="fas fa-heading"></i> Title <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="title" name="title" 
+                                   placeholder="Enter notification title" required maxlength="200">
+                            <div class="form-text">A short, descriptive title for the notification</div>
+                        </div>
+
+                        <!-- Message -->
+                        <div class="mb-3">
+                            <label for="message" class="form-label">
+                                <i class="fas fa-comment-alt"></i> Message <span class="text-danger">*</span>
+                            </label>
+                            <textarea class="form-control" id="message" name="message" rows="5" 
+                                      placeholder="Enter notification message" required maxlength="1000"></textarea>
+                            <div class="form-text">The full notification message (max 1000 characters)</div>
+                        </div>
+
+                        <!-- Type -->
+                        <div class="mb-3">
+                            <label for="type" class="form-label">
+                                <i class="fas fa-tag"></i> Type
+                            </label>
+                            <select class="form-select" id="type" name="type">
+                                <option value="system_update">System Update</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="feature">New Feature</option>
+                                <option value="announcement">Announcement</option>
+                                <option value="warning">Warning</option>
+                            </select>
+                            <div class="form-text">The type of notification</div>
+                        </div>
+
+                        <!-- Priority -->
+                        <div class="mb-3">
+                            <label for="priority" class="form-label">
+                                <i class="fas fa-exclamation-triangle"></i> Priority
+                            </label>
+                            <select class="form-select" id="priority" name="priority">
+                                <option value="low">Low</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                            <div class="form-text">The priority level of the notification</div>
+                        </div>
+
+                        <!-- Target Users -->
+                        <div class="mb-3">
+                            <label for="target_users" class="form-label">
+                                <i class="fas fa-users"></i> Send To
+                            </label>
+                            <select class="form-select" id="target_users" name="target_users">
+                                <option value="all" selected>All Users</option>
+                                <option value="role:admin">Admin Users Only</option>
+                                <option value="role:researcher">Researchers Only</option>
+                                <option value="role:user">Regular Users Only</option>
+                            </select>
+                            <div class="form-text">Select which users will receive this notification</div>
+                        </div>
+
+                        <!-- Preview Section -->
+                        <div class="card mb-3 bg-light">
+                            <div class="card-header">
+                                <strong><i class="fas fa-eye"></i> Preview</strong>
+                            </div>
+                            <div class="card-body">
+                                <div class="notification-preview">
+                                    <h6 id="previewTitle" class="text-muted">Title will appear here...</h6>
+                                    <p id="previewMessage" class="text-muted mb-0">Message will appear here...</p>
+                                    <div class="mt-2">
+                                        <span id="previewType" class="badge bg-secondary">system_update</span>
+                                        <span id="previewPriority" class="badge bg-info">normal</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('admin.notifications') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary" id="sendBtn">
+                                <i class="fas fa-paper-plane"></i> Send Notification
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Card -->
+            <div class="card mt-4 border-info">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-info-circle text-info"></i> Information</h6>
+                    <ul class="mb-0">
+                        <li>Notifications are sent immediately to selected users</li>
+                        <li>Users will see notifications in their notification panel</li>
+                        <li>High and urgent priority notifications are highlighted</li>
+                        <li>This action is logged in the system logs</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="notificationToast" class="toast" role="alert">
+        <div class="toast-header">
+            <strong class="me-auto">Notification System</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body"></div>
+    </div>
+</div>
+
+<script>
+// Live preview
+document.getElementById('title').addEventListener('input', function(e) {
+    document.getElementById('previewTitle').textContent = e.target.value || 'Title will appear here...';
+    document.getElementById('previewTitle').classList.toggle('text-muted', !e.target.value);
+});
+
+document.getElementById('message').addEventListener('input', function(e) {
+    document.getElementById('previewMessage').textContent = e.target.value || 'Message will appear here...';
+    document.getElementById('previewMessage').classList.toggle('text-muted', !e.target.value);
+});
+
+document.getElementById('type').addEventListener('change', function(e) {
+    document.getElementById('previewType').textContent = e.target.value;
+});
+
+document.getElementById('priority').addEventListener('change', function(e) {
+    const badge = document.getElementById('previewPriority');
+    badge.textContent = e.target.value;
+    badge.className = 'badge';
+    
+    switch(e.target.value) {
+        case 'low':
+            badge.classList.add('bg-secondary');
+            break;
+        case 'normal':
+            badge.classList.add('bg-info');
+            break;
+        case 'high':
+            badge.classList.add('bg-warning');
+            break;
+        case 'urgent':
+            badge.classList.add('bg-danger');
+            break;
+    }
+});
+
+// Form submission
+document.getElementById('notificationForm').addEventListener('submit', function(e) {
+    const sendBtn = document.getElementById('sendBtn');
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+});
+</script>
+
+{% endblock %}

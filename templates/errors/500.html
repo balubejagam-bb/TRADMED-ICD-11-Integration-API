@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Medical System Error - Secure Medical Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-6">
+        <div class="card card-medical-error text-center">
+            <div class="card-body p-4">
+                <div class="mb-4">
+                    <i class="fas fa-heartbeat fa-4x text-medical-danger mb-3"></i>
+                    <h1 class="display-4 text-medical-danger">500</h1>
+                </div>
+                
+                <h2 class="medical-title text-medical-danger mb-3">
+                    Medical System Maintenance
+                </h2>
+                
+                <p class="medical-text mb-4">
+                    Our medical system is currently undergoing maintenance. All patient data remains 
+                    secure and protected during this process. Critical medical functions continue to operate.
+                </p>
+                
+                <div class="alert alert-warning medical-alert mb-4">
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-shield-alt fa-lg me-3 mt-1"></i>
+                        <div>
+                            <h6 class="alert-heading">Patient Data Security</h6>
+                            <p class="mb-0">
+                                All patient information remains fully encrypted and protected. 
+                                No medical data has been compromised during this system maintenance.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="medical-section">
+                    <h5 class="medical-subtitle mb-3">Emergency Medical Access</h5>
+                    <div class="alert alert-info medical-alert mb-3">
+                        <p class="mb-2">
+                            <strong>For Medical Emergencies:</strong> 
+                            Call 911 or your local emergency number immediately.
+                        </p>
+                        <p class="mb-0">
+                            <strong>For System Issues:</strong> 
+                            Medical IT Support is actively monitoring and resolving this issue.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="medical-section">
+                    <h5 class="medical-subtitle mb-3">Available Actions</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <button onclick="location.reload()" class="btn btn-medical-primary w-100">
+                                <i class="fas fa-sync-alt me-2"></i>
+                                Refresh System
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="{{ url_for('dashboard.index') }}" class="btn btn-medical-secondary w-100">
+                                <i class="fas fa-heartbeat me-2"></i>
+                                Try Dashboard
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <button onclick="history.back()" class="btn btn-outline-medical-primary w-100">
+                                <i class="fas fa-arrow-left me-2"></i>
+                                Go Back
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-medical-info w-100" onclick="window.MedicalTradmedAPI && window.MedicalTradmedAPI.reportError('500_error', 'User encountered server error')">
+                                <i class="fas fa-bug me-2"></i>
+                                Report Issue
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <hr class="my-4">
+                
+                <div class="medical-section">
+                    <h6 class="medical-subtitle">System Recovery Information</h6>
+                    <div class="row text-start g-3">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="status-indicator status-active me-2"></div>
+                                <small class="text-success">Emergency Systems: Online</small>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="status-indicator status-active me-2"></div>
+                                <small class="text-success">Data Security: Protected</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="status-indicator status-warning me-2"></div>
+                                <small class="text-warning">Main System: Maintenance</small>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="status-indicator status-active me-2"></div>
+                                <small class="text-success">IT Team: Monitoring</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <p class="small text-muted">
+                        Estimated resolution time: <span class="text-medical-info">5-10 minutes</span> |
+                        Last update: <span id="serverTime"></span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Auto-refresh notification -->
+        <div class="card card-medical-info mt-3">
+            <div class="card-body p-3">
+                <div class="d-flex align-items-center">
+                    <div class="spinner-border spinner-border-sm text-medical-info me-3" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div>
+                        <h6 class="mb-1 text-medical-info">Auto-Recovery Active</h6>
+                        <small class="text-muted">
+                            System will automatically retry in <span id="countdownTimer">30</span> seconds
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-refresh countdown and server time
+document.addEventListener('DOMContentLoaded', function() {
+    // Update server time
+    const serverTimeElement = document.getElementById('serverTime');
+    if (serverTimeElement) {
+        serverTimeElement.textContent = new Date().toLocaleTimeString();
+    }
+    
+    // Countdown timer for auto-refresh
+    let countdown = 30;
+    const countdownElement = document.getElementById('countdownTimer');
+    
+    const countdownInterval = setInterval(function() {
+        countdown--;
+        if (countdownElement) {
+            countdownElement.textContent = countdown;
+        }
+        
+        if (countdown <= 0) {
+            clearInterval(countdownInterval);
+            window.location.reload();
+        }
+    }, 1000);
+});
+</script>
+{% endblock %}

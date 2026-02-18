@@ -1,0 +1,599 @@
+{% extends "base.html" %}
+
+{% block title %}AI Chat - TRADMED-ICD-11 API{% endblock %}
+
+{% block extra_css %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card gradient-primary text-white hero-banner full-bleed">
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="card-title mb-2">
+                                <i class="fas fa-comments me-3"></i>
+                                AI Medical Assistant
+                            </h1>
+                            <p class="card-text mb-0 fs-5">Chat with our AI assistant for TRADMED-ICD-11 mapping and medical guidance</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="d-flex justify-content-end gap-2">
+                                <button class="btn btn-light btn-lg" id="voiceBtn">
+                                    <i class="fas fa-microphone me-2"></i>Voice
+                                </button>
+                                <button class="btn btn-outline-light btn-lg" id="settingsBtn">
+                                    <i class="fas fa-cog me-2"></i>Settings
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Chat Sessions Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card h-100 shadow-lg">
+                <div class="card-header gradient-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Chat Sessions
+                    </h5>
+                    <button class="btn btn-light btn-sm" id="newChatBtn" title="New Chat">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div id="chatSessionsList" class="list-group list-group-flush">
+                        <!-- Chat sessions will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Chat Interface -->
+        <div class="col-lg-9">
+            <div class="card chat-container shadow-lg">
+                <div class="card-header gradient-secondary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-robot me-2"></i>
+                        <span id="currentSessionName">New Chat</span>
+                    </h5>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-light" id="clearChatBtn" title="Clear Chat">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        <button class="btn btn-light" id="exportChatBtn" title="Export Chat">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="btn btn-light" id="fullscreenBtn" title="Fullscreen">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message-bubble message-system">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-info-circle me-2 text-primary"></i>
+                            <strong>Welcome to AI Medical Assistant!</strong>
+                        </div>
+                        <p class="mb-2">I'm here to help you with:</p>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-check text-success me-2"></i>TRADMED-ICD-11 mapping queries</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Symptom analysis & recommendations</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-check text-success me-2"></i>Traditional medicine information</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Modern medicine insights</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <p class="text-muted small mt-2">How can I assist you today?</p>
+                    </div>
+                </div>
+
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <i class="fas fa-robot me-2 text-primary"></i>
+                        <span>AI is thinking</span>
+                        <span class="typing-dots ms-1"></span>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-light">
+                    <form id="chatForm" class="d-flex align-items-end">
+                        <div class="flex-grow-1 me-2">
+                            <div class="input-group">
+                                <input type="text"
+                                       class="form-control chat-input border-0 bg-white"
+                                       id="messageInput"
+                                       placeholder="Ask about symptoms, treatments, or mappings..."
+                                       autocomplete="off">
+                                <button type="button" class="btn btn-outline-secondary border-0" id="attachBtn">
+                                    <i class="fas fa-paperclip"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg rounded-pill px-4" id="sendBtn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow-lg">
+                <div class="card-header gradient-warning text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6 col-lg-3">
+                            <button class="btn btn-outline-primary w-100 h-100 p-4 action-card" data-action="symptoms">
+                                <div class="text-center">
+                                    <i class="fas fa-stethoscope fa-2x mb-2"></i>
+                                    <div class="fw-bold">Analyze Symptoms</div>
+                                    <small class="text-muted">Get symptom analysis</small>
+                                </div>
+                            </button>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <button class="btn btn-outline-success w-100 h-100 p-4 action-card" data-action="mapping">
+                                <div class="text-center">
+                                    <i class="fas fa-project-diagram fa-2x mb-2"></i>
+                                    <div class="fw-bold">Create Mapping</div>
+                                    <small class="text-muted">Map medical terms</small>
+                                </div>
+                            </button>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <button class="btn btn-outline-info w-100 h-100 p-4 action-card" data-action="tradmed">
+                                <div class="text-center">
+                                    <i class="fas fa-leaf fa-2x mb-2"></i>
+                                    <div class="fw-bold">TRADMED Info</div>
+                                    <small class="text-muted">Traditional medicine</small>
+                                </div>
+                            </button>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <button class="btn btn-outline-warning w-100 h-100 p-4 action-card" data-action="icd11">
+                                <div class="text-center">
+                                    <i class="fas fa-hospital fa-2x mb-2"></i>
+                                    <div class="fw-bold">ICD-11 Info</div>
+                                    <small class="text-muted">Modern classifications</small>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mapping Modal -->
+<div class="modal fade" id="mappingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-project-diagram me-2"></i>Suggested Mapping
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="mappingModalBody">
+                <!-- Mapping details will be populated here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="saveMappingBtn">Save Mapping</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentSessionId = null;
+let isTyping = false;
+
+// Initialize chat interface
+document.addEventListener('DOMContentLoaded', function() {
+    loadChatSessions();
+    setupEventListeners();
+    focusMessageInput();
+});
+
+function setupEventListeners() {
+    // Chat form submission
+    document.getElementById('chatForm').addEventListener('submit', sendMessage);
+    
+    // New chat button
+    document.getElementById('newChatBtn').addEventListener('click', startNewChat);
+    
+    // Clear chat button
+    document.getElementById('clearChatBtn').addEventListener('click', clearCurrentChat);
+    
+    // Export chat button
+    document.getElementById('exportChatBtn').addEventListener('click', exportChat);
+    
+    // Quick action buttons
+    document.querySelectorAll('.action-card').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const action = this.dataset.action;
+            handleQuickAction(action);
+        });
+    });
+    
+    // Message input enter key
+    document.getElementById('messageInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+    
+    // Auto-resize textarea
+    document.getElementById('messageInput').addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = this.scrollHeight + 'px';
+    });
+}
+
+function loadChatSessions() {
+    fetch('/api/chat/sessions')
+        .then(response => response.json())
+        .then(data => {
+            displayChatSessions(data);
+        })
+        .catch(error => {
+            console.error('Error loading chat sessions:', error);
+        });
+}
+
+function displayChatSessions(sessions) {
+    const sessionsList = document.getElementById('chatSessionsList');
+    sessionsList.innerHTML = '';
+    
+    sessions.forEach(session => {
+        const sessionElement = document.createElement('div');
+        sessionElement.className = 'list-group-item session-card';
+        sessionElement.dataset.sessionId = session.id;
+        
+        sessionElement.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">${escapeHtml(session.name)}</h6>
+                    <small class="text-muted">${formatDate(session.last_activity)}</small>
+                </div>
+                <span class="badge bg-primary">${session.message_count}</span>
+            </div>
+        `;
+        
+        sessionElement.addEventListener('click', function() {
+            loadChatSession(session.id);
+        });
+        
+        sessionsList.appendChild(sessionElement);
+    });
+}
+
+function loadChatSession(sessionId) {
+    currentSessionId = sessionId;
+    
+    // Update active session in UI
+    document.querySelectorAll('.session-card').forEach(card => {
+        card.classList.remove('active');
+    });
+    document.querySelector(`[data-session-id="${sessionId}"]`).classList.add('active');
+    
+    // Load messages for this session
+    fetch(`/api/chat/sessions/${sessionId}/messages`)
+        .then(response => response.json())
+        .then(data => {
+            displayMessages(data);
+        })
+        .catch(error => {
+            console.error('Error loading chat messages:', error);
+        });
+}
+
+function displayMessages(messages) {
+    const messagesContainer = document.getElementById('chatMessages');
+    messagesContainer.innerHTML = '';
+    
+    messages.forEach(message => {
+        addMessageToChat(message);
+    });
+    
+    scrollToBottom();
+}
+
+function sendMessage() {
+    const messageInput = document.getElementById('messageInput');
+    const message = messageInput.value.trim();
+    
+    if (!message) return;
+    
+    // Add user message to chat
+    addMessageToChat({
+        type: 'user',
+        content: message,
+        timestamp: new Date().toISOString()
+    });
+    
+    // Clear input
+    messageInput.value = '';
+    messageInput.style.height = 'auto';
+    
+    // Show typing indicator
+    showTypingIndicator();
+    if (typeof showLoadingOverlay === 'function') { try { showLoadingOverlay('Generating… Please wait'); } catch(e) {} }
+    
+    // Send message to server
+    fetch('/api/chat/send', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            message: message,
+            session_id: currentSessionId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideTypingIndicator();
+        if (typeof hideLoadingOverlay === 'function') { try { hideLoadingOverlay(); } catch(e) {} }
+        
+        if (data.success) {
+            // Add AI response to chat
+            addMessageToChat({
+                type: 'assistant',
+                content: data.response,
+                timestamp: new Date().toISOString(),
+                metadata: data.metadata
+            });
+            
+            // Update session ID if this was a new session
+            if (data.session_id && !currentSessionId) {
+                currentSessionId = data.session_id;
+                loadChatSessions(); // Refresh sessions list
+            }
+            
+            // Handle metadata (e.g., show mapping suggestions)
+            if (data.metadata && data.metadata.suggested_icd_codes) {
+                showMappingSuggestions(data.metadata);
+            }
+        } else {
+            addMessageToChat({
+                type: 'system',
+                content: 'Sorry, I encountered an error processing your message. Please try again.',
+                timestamp: new Date().toISOString()
+            });
+        }
+    })
+    .catch(error => {
+        hideTypingIndicator();
+        if (typeof hideLoadingOverlay === 'function') { try { hideLoadingOverlay(); } catch(e) {} }
+        console.error('Error sending message:', error);
+        addMessageToChat({
+            type: 'system',
+            content: 'Sorry, I encountered an error. Please try again.',
+            timestamp: new Date().toISOString()
+        });
+    });
+}
+
+function addMessageToChat(message) {
+    const messagesContainer = document.getElementById('chatMessages');
+    const messageElement = document.createElement('div');
+    
+    const messageClass = `message-${message.type}`;
+    const icon = message.type === 'user' ? 'fas fa-user' : 
+                 message.type === 'assistant' ? 'fas fa-robot' : 'fas fa-info-circle';
+    
+    messageElement.className = `message-bubble ${messageClass}`;
+    messageElement.innerHTML = `
+        <div class="d-flex align-items-start">
+            <i class="${icon} me-2 mt-1"></i>
+            <div class="flex-grow-1">
+                <div class="message-content">${formatMessageContent(message.content)}</div>
+                <small class="message-time text-muted">${formatDate(message.timestamp)}</small>
+            </div>
+        </div>
+    `;
+    
+    messagesContainer.appendChild(messageElement);
+    scrollToBottom();
+}
+
+function formatMessageContent(content) {
+    // Convert line breaks to HTML
+    content = content.replace(/\n/g, '<br>');
+    
+    // Highlight ICD-11 codes
+    content = content.replace(/([A-Z]\d{2}\.?\d*)/g, '<span class="badge bg-info me-1">$1</span>');
+    
+    // Highlight TRADMED terms
+    const tradmedTerms = ['Jwara', 'Kasa', 'Suyam', 'Humma', 'Pranayama'];
+    tradmedTerms.forEach(term => {
+        const regex = new RegExp(`\\b${term}\\b`, 'gi');
+        content = content.replace(regex, `<span class="badge bg-success me-1">${term}</span>`);
+    });
+    
+    return content;
+}
+
+function showTypingIndicator() {
+    document.getElementById('typingIndicator').classList.add('show');
+    scrollToBottom();
+}
+
+function hideTypingIndicator() {
+    document.getElementById('typingIndicator').classList.remove('show');
+}
+
+function scrollToBottom() {
+    const messagesContainer = document.getElementById('chatMessages');
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function startNewChat() {
+    currentSessionId = null;
+    document.getElementById('currentSessionName').textContent = 'New Chat';
+    
+    // Clear active session
+    document.querySelectorAll('.session-card').forEach(card => {
+        card.classList.remove('active');
+    });
+    
+    // Clear messages
+    document.getElementById('chatMessages').innerHTML = `
+        <div class="message-bubble message-system">
+            <i class="fas fa-info-circle me-2"></i>
+            Welcome! I'm your AI medical assistant. How can I help you today?
+        </div>
+    `;
+    
+    focusMessageInput();
+}
+
+function clearCurrentChat() {
+    if (!currentSessionId) return;
+    
+    if (confirm('Are you sure you want to clear this chat?')) {
+        // Clear messages in current session
+        document.getElementById('chatMessages').innerHTML = `
+            <div class="message-bubble message-system">
+                <i class="fas fa-info-circle me-2"></i>
+                Chat cleared. How can I help you?
+            </div>
+        `;
+    }
+}
+
+function exportChat() {
+    if (!currentSessionId) {
+        showAlert('No chat session to export', 'warning');
+        return;
+    }
+    
+    fetch(`/api/chat/sessions/${currentSessionId}/messages`)
+        .then(response => response.json())
+        .then(data => {
+            const chatData = {
+                session_id: currentSessionId,
+                messages: data,
+                exported_at: new Date().toISOString()
+            };
+            
+            downloadFile(JSON.stringify(chatData, null, 2), `chat_${currentSessionId}.json`);
+        })
+        .catch(error => {
+            console.error('Error exporting chat:', error);
+            showAlert('Failed to export chat', 'error');
+        });
+}
+
+function handleQuickAction(action) {
+    const messageInput = document.getElementById('messageInput');
+    
+    switch(action) {
+        case 'symptoms':
+            messageInput.value = 'I have symptoms of ';
+            break;
+        case 'mapping':
+            messageInput.value = 'Can you help me create a mapping between ';
+            break;
+        case 'tradmed':
+            messageInput.value = 'Tell me about traditional medicine for ';
+            break;
+        case 'icd11':
+            messageInput.value = 'What is the ICD-11 classification for ';
+            break;
+    }
+    
+    messageInput.focus();
+}
+
+function showMappingSuggestions(metadata) {
+    if (!metadata.suggested_icd_codes) return;
+    
+    const modalBody = document.getElementById('mappingModalBody');
+    modalBody.innerHTML = `
+        <div class="alert alert-info">
+            <i class="fas fa-lightbulb me-2"></i>
+            I found some relevant ICD-11 codes in our conversation. Would you like to create a mapping?
+        </div>
+        <div class="row">
+            ${metadata.suggested_icd_codes.map(code => `
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title">${code}</h6>
+                            <p class="card-text">Suggested ICD-11 code</p>
+                            <button class="btn btn-sm btn-outline-primary" onclick="createMapping('${code}')">
+                                Create Mapping
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    
+    const modal = new bootstrap.Modal(document.getElementById('mappingModal'));
+    modal.show();
+}
+
+function createMapping(icdCode) {
+    // This would integrate with the mapping system
+    showAlert(`Mapping creation for ${icdCode} would be implemented here`, 'info');
+}
+
+function focusMessageInput() {
+    document.getElementById('messageInput').focus();
+}
+
+// Utility functions
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+}
+
+function downloadFile(data, filename) {
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

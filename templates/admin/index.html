@@ -1,0 +1,1108 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - TRADMED-ICD-11 API{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-card {
+        background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+        border-radius: 15px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .admin-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+    }
+
+    .activity-item {
+        border-left: 4px solid #667eea;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .activity-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .chart-container {
+        height: 350px;
+        position: relative;
+    }
+
+    .action-card {
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+        background: white;
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .action-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        border-color: currentColor;
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .hover-lift {
+        transition: all 0.3s ease;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .hover-shadow {
+        transition: all 0.3s ease;
+    }
+
+    .hover-shadow:hover {
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    @media (max-width: 768px) {
+        .chart-container {
+            height: 250px;
+        }
+
+        .stat-icon {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block body_class %}class="admin-page"{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card gradient-primary text-white shadow-lg">
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="card-title mb-2">
+                                <i class="fas fa-cog me-3"></i>
+                                Admin Dashboard
+                            </h1>
+                            <p class="card-text mb-0 fs-5">Comprehensive system administration and monitoring</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="d-flex justify-content-end gap-2">
+                                <button class="btn btn-light btn-lg" id="systemStatusBtn">
+                                    <i class="fas fa-server me-2"></i>System Status
+                                </button>
+                                <button class="btn btn-outline-light btn-lg" id="maintenanceBtn">
+                                    <i class="fas fa-tools me-2"></i>Maintenance
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Statistics -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card gradient-primary text-white h-100 shadow-lg hover-lift">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="card-title mb-1">{{ total_users }}</h2>
+                            <p class="card-text mb-0 opacity-75">Total Users</p>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fas fa-users fa-3x opacity-75"></i>
+                        </div>
+                    </div>
+                    <div class="progress mt-3" style="height: 4px;">
+                        <div class="progress-bar bg-white opacity-75" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card gradient-success text-white h-100 shadow-lg hover-lift">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="card-title mb-1">{{ total_mappings }}</h2>
+                            <p class="card-text mb-0 opacity-75">Total Mappings</p>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fas fa-project-diagram fa-3x opacity-75"></i>
+                        </div>
+                    </div>
+                    <div class="progress mt-3" style="height: 4px;">
+                        <div class="progress-bar bg-white opacity-75" style="width: {{ (total_mappings / 1000 * 100) if total_mappings else 0 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card gradient-warning text-white h-100 shadow-lg hover-lift">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="card-title mb-1">{{ total_notifications }}</h2>
+                            <p class="card-text mb-0 opacity-75">Notifications</p>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fas fa-bell fa-3x opacity-75"></i>
+                        </div>
+                    </div>
+                    <div class="progress mt-3" style="height: 4px;">
+                        <div class="progress-bar bg-white opacity-75" style="width: {{ (total_notifications / 100 * 100) if total_notifications else 0 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card gradient-info text-white h-100 shadow-lg hover-lift">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="card-title mb-1">{{ total_tradmed_terms + total_icd11_terms }}</h2>
+                            <p class="card-text mb-0 opacity-75">Medical Terms</p>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fas fa-book-medical fa-3x opacity-75"></i>
+                        </div>
+                    </div>
+                    <div class="progress mt-3" style="height: 4px;">
+                        <div class="progress-bar bg-white opacity-75" style="width: 85%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Recent Activity -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100 shadow-lg">
+                <div class="card-header gradient-danger text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock me-2"></i>Recent Activity
+                    </h5>
+                    <a href="{{ url_for('admin.logs') }}" class="btn btn-light btn-sm">
+                        <i class="fas fa-arrow-right me-1"></i>View All
+                    </a>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    {% if recent_logs %}
+                        {% for log in recent_logs %}
+                        <div class="activity-item d-flex justify-content-between align-items-start mb-3 p-3 border rounded hover-shadow">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <strong class="text-dark me-2">{{ log.action.title() }}</strong>
+                                    <span class="badge bg-{{ 'primary' if log.action == 'login' else 'success' if log.action == 'create' else 'warning' if log.action == 'update' else 'danger' }}">
+                                        {{ log.action.upper() }}
+                                    </span>
+                                </div>
+                                {% if log.user_id %}
+                                <p class="text-muted small mb-1">User ID: {{ log.user_id }}</p>
+                                {% endif %}
+                                {% if log.details %}
+                                <p class="text-muted small mb-1">{{ log.details[:100] }}{% if log.details|length > 100 %}...{% endif %}</p>
+                                {% endif %}
+                                <small class="text-muted">
+                                    <i class="far fa-calendar me-1"></i>{{ log.timestamp.strftime('%b %d, %Y %I:%M %p') }}
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                            <h5 class="text-muted">No recent activity</h5>
+                            <p class="text-muted">Activity logs will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- User Statistics -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100 shadow-lg">
+                <div class="card-header gradient-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Users by Role Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="userRoleChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Users and Mappings -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card shadow-lg">
+                <div class="card-header gradient-warning text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-plus me-2"></i>Recent Users
+                    </h5>
+                    <a href="{{ url_for('admin.users') }}" class="btn btn-light btn-sm">
+                        <i class="fas fa-arrow-right me-1"></i>View All
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if recent_users %}
+                        {% for user in recent_users %}
+                        <div class="user-item d-flex justify-content-between align-items-center mb-3 p-3 border rounded hover-shadow">
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-circle me-3">
+                                    <i class="fas fa-user text-primary"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold">{{ user.first_name }} {{ user.last_name }}</div>
+                                    <div class="text-muted small">{{ user.email }}</div>
+                                    <div class="text-muted small">
+                                        <i class="far fa-calendar me-1"></i>{{ user.created_at.strftime('%b %d, %Y') }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-{{ 'success' if user.is_active else 'danger' }} fs-6">
+                                    {{ user.role.title() }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-users fa-4x text-muted mb-3"></i>
+                            <h5 class="text-muted">No recent users</h5>
+                            <p class="text-muted">New user registrations will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-lg">
+                <div class="card-header gradient-secondary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-project-diagram me-2"></i>Recent Mappings
+                    </h5>
+                    <a href="{{ url_for('admin.mappings') }}" class="btn btn-light btn-sm">
+                        <i class="fas fa-arrow-right me-1"></i>View All
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if recent_mappings %}
+                        {% for mapping in recent_mappings %}
+                        <div class="mapping-item d-flex justify-content-between align-items-center mb-3 p-3 border rounded hover-shadow">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <strong class="text-primary me-2">{{ mapping.tradmed_term.term_name[:25] }}{% if mapping.tradmed_term.term_name|length > 25 %}...{% endif %}</strong>
+                                    <i class="fas fa-arrow-right text-muted mx-2"></i>
+                                    <span class="badge bg-info">{{ mapping.icd11_term.icd_code }}</span>
+                                </div>
+                                <p class="text-muted small mb-1">{{ mapping.icd11_term.term_name[:40] }}{% if mapping.icd11_term.term_name|length > 40 %}...{% endif %}</p>
+                                <small class="text-muted">
+                                    <i class="far fa-calendar me-1"></i>{{ mapping.created_at.strftime('%b %d, %Y') }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-{{ 'success' if mapping.is_verified else 'warning' }} fs-6">
+                                    {{ 'Verified' if mapping.is_verified else 'Pending' }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-project-diagram fa-4x text-muted mb-3"></i>
+                            <h5 class="text-muted">No recent mappings</h5>
+                            <p class="text-muted">New mappings will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Charts -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-lg">
+                <div class="card-header gradient-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>User Growth Trend (Last 30 Days)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="userGrowthChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow-lg">
+                <div class="card-header gradient-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Mapping Activity (Last 30 Days)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="mappingActivityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Knowledge Graph & Ontology Management -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-lg">
+                <div class="card-header gradient-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-brain me-2"></i>Knowledge Graph & Ontology
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4">
+                        <!-- Ontology Statistics -->
+                        <div class="col-lg-4">
+                            <div class="admin-card card h-100">
+                                <div class="card-body text-center">
+                                    <div class="mb-3">
+                                        <i class="fas fa-sitemap fa-3x text-primary"></i>
+                                    </div>
+                                    <h6 class="card-title">Concept Network</h6>
+                                    <div class="row text-center">
+                                        <div class="col-6">
+                                            <h4 class="text-success mb-0" id="ontology-concepts">0</h4>
+                                            <small class="text-muted">Concepts</small>
+                                        </div>
+                                        <div class="col-6">
+                                            <h4 class="text-info mb-0" id="ontology-relationships">0</h4>
+                                            <small class="text-muted">Relations</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- System Distribution -->
+                        <div class="col-lg-4">
+                            <div class="admin-card card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title text-center mb-3">
+                                        <i class="fas fa-chart-pie me-2"></i>System Distribution
+                                    </h6>
+                                    <div class="chart-container" style="height: 200px;">
+                                        <canvas id="ontologySystemChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Ontology Actions -->
+                        <div class="col-lg-4">
+                            <div class="admin-card card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title text-center mb-3">
+                                        <i class="fas fa-cogs me-2"></i>Ontology Management
+                                    </h6>
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-outline-primary btn-sm" onclick="refreshKnowledgeGraph()">
+                                            <i class="fas fa-sync-alt me-1"></i>Refresh Graph
+                                        </button>
+                                        <button class="btn btn-outline-success btn-sm" onclick="exportOntology()">
+                                            <i class="fas fa-download me-1"></i>Export Data
+                                        </button>
+                                        <button class="btn btn-outline-info btn-sm" onclick="viewOntologyBrowser()">
+                                            <i class="fas fa-eye me-1"></i>Browse Graph
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Relationship Type Distribution -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="admin-card card">
+                                <div class="card-body">
+                                    <h6 class="card-title mb-3">
+                                        <i class="fas fa-network-wired me-2"></i>Relationship Types Distribution
+                                    </h6>
+                                    <div class="chart-container" style="height: 250px;">
+                                        <canvas id="relationshipTypesChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg">
+                <div class="card-header gradient-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Administrative Actions
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6 col-lg-3">
+                            <a href="{{ url_for('admin.users') }}" class="action-card btn btn-outline-primary w-100 h-100 p-4 text-start">
+                                <div class="d-flex align-items-center">
+                                    <div class="action-icon me-3">
+                                        <i class="fas fa-users fa-2x"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1">Manage Users</h6>
+                                        <small class="text-muted">User accounts & roles</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <a href="{{ url_for('admin.mappings') }}" class="action-card btn btn-outline-success w-100 h-100 p-4 text-start">
+                                <div class="d-flex align-items-center">
+                                    <div class="action-icon me-3">
+                                        <i class="fas fa-project-diagram fa-2x"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1">Verify Mappings</h6>
+                                        <small class="text-muted">Review & approve mappings</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <a href="{{ url_for('admin.send_notification') }}" class="action-card btn btn-outline-info w-100 h-100 p-4 text-start">
+                                <div class="d-flex align-items-center">
+                                    <div class="action-icon me-3">
+                                        <i class="fas fa-bell fa-2x"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1">Send Notification</h6>
+                                        <small class="text-muted">Broadcast messages</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <a href="{{ url_for('admin.analytics') }}" class="action-card btn btn-outline-warning w-100 h-100 p-4 text-start">
+                                <div class="d-flex align-items-center">
+                                    <div class="action-icon me-3">
+                                        <i class="fas fa-chart-bar fa-2x"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-1">Advanced Analytics</h6>
+                                        <small class="text-muted">Detailed insights</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize charts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initializeUserRoleChart();
+    initializeUserGrowthChart();
+    initializeMappingActivityChart();
+    initializeOntologyCharts();
+    loadOntologyStatistics();
+});
+
+function initializeUserRoleChart() {
+    const ctx = document.getElementById('userRoleChart').getContext('2d');
+    if (!ctx) return; // Guard against missing canvas
+    
+    const userRoleData = {{ users_by_role | tojson }};
+    if (!Array.isArray(userRoleData)) return; // Guard against invalid data
+
+    // Extract data
+    const chartLabels = userRoleData.map(item => item.role || 'Unknown');
+    const chartData = userRoleData.map(item => item.count || 0);
+    const colors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe'];
+    
+    // Ensure white background
+    ctx.canvas.style.backgroundColor = '#fff';
+
+    // Create chart
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                data: chartData,
+                backgroundColor: colors.slice(0, chartLabels.length),
+                borderWidth: 3,
+                borderColor: '#fff',
+                hoverBorderWidth: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true,
+                        color: '#333', // Dark text for readability
+                        font: {
+                            size: 12,
+                            weight: '500'
+                        }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    cornerRadius: 8,
+                    padding: 12,
+                    displayColors: true,
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.formattedValue;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = Math.round((context.raw / total) * 100);
+                            return `${label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
+            },
+            cutout: '60%'
+        }
+    });
+}
+
+function initializeUserGrowthChart() {
+    const ctx = document.getElementById('userGrowthChart').getContext('2d');
+    const userGrowthData = {{ daily_users | tojson }};
+
+    const chartLabels = userGrowthData.map(item => item[0]);
+    const chartData = userGrowthData.map(item => item[1]);
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                label: 'New Users',
+                data: chartData,
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#667eea',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 6,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0,0,0,0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        color: 'rgba(0,0,0,0.05)'
+                    }
+                }
+            },
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            }
+        }
+    });
+}
+
+function initializeMappingActivityChart() {
+    const ctx = document.getElementById('mappingActivityChart').getContext('2d');
+    const mappingData = {{ daily_mappings | tojson }};
+
+    const chartLabels = mappingData.map(item => item[0]);
+    const chartData = mappingData.map(item => item[1]);
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                label: 'Mappings Created',
+                data: chartData,
+                backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                borderColor: '#28a745',
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+                hoverBackgroundColor: 'rgba(40, 167, 69, 1)'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0,0,0,0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        color: 'rgba(0,0,0,0.05)'
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Knowledge Graph and Ontology Functions
+function loadOntologyStatistics() {
+    fetch('/ontology/statistics')
+        .then(response => response.json())
+        .then(data => {
+            if (data.statistics) {
+                document.getElementById('ontology-concepts').textContent = data.statistics.total_concepts || 0;
+                document.getElementById('ontology-relationships').textContent = data.statistics.total_relationships || 0;
+                
+                // Update system distribution chart
+                if (data.statistics.systems) {
+                    updateSystemChart(data.statistics.systems);
+                }
+                
+                // Update relationship types chart
+                if (data.statistics.relationship_types) {
+                    updateRelationshipTypesChart(data.statistics.relationship_types);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Failed to load ontology statistics:', error);
+            showNotificationToast('Error', 'Failed to load ontology statistics', 'error');
+        });
+}
+
+function initializeOntologyCharts() {
+    // Initialize empty charts
+    initializeSystemChart();
+    initializeRelationshipTypesChart();
+}
+
+function initializeSystemChart() {
+    const ctx = document.getElementById('ontologySystemChart').getContext('2d');
+    
+    window.systemChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: ['TRADMED', 'ICD-11'],
+            datasets: [{
+                data: [0, 0],
+                backgroundColor: ['#667eea', '#764ba2'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 10,
+                        font: { size: 12 }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function initializeRelationshipTypesChart() {
+    const ctx = document.getElementById('relationshipTypesChart').getContext('2d');
+    
+    window.relationshipChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Relationship Count',
+                data: [],
+                backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                borderColor: 'rgba(102, 126, 234, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+}
+
+function updateSystemChart(systemData) {
+    if (window.systemChart) {
+        const labels = Object.keys(systemData);
+        const data = Object.values(systemData);
+        
+        // Ensure white background on chart
+        const canvas = document.getElementById('ontologySystemChart');
+        canvas.style.backgroundColor = '#fff';
+        
+        window.systemChart.data.labels = labels;
+        window.systemChart.data.datasets[0].data = data;
+        window.systemChart.options.plugins.legend.labels.color = '#333';  // Dark text for readability
+        window.systemChart.options.plugins.legend.labels.padding = 15;
+        window.systemChart.update();
+    }
+}
+
+function updateRelationshipTypesChart(relationshipData) {
+    if (window.relationshipChart) {
+        const labels = Object.keys(relationshipData);
+        const data = Object.values(relationshipData);
+        
+        // Ensure white background
+        const canvas = document.getElementById('relationshipTypesChart');
+        canvas.style.backgroundColor = '#fff';
+        
+        window.relationshipChart.data.labels = labels;
+        window.relationshipChart.data.datasets[0].data = data;
+        
+        // Update options for better readability
+        window.relationshipChart.options.scales.x.ticks.color = '#333';
+        window.relationshipChart.options.scales.y.ticks.color = '#333';
+        window.relationshipChart.options.scales.x.grid.color = 'rgba(0,0,0,0.1)';
+        window.relationshipChart.options.scales.y.grid.color = 'rgba(0,0,0,0.1)';
+        
+        window.relationshipChart.update();
+    }
+}
+
+async function refreshKnowledgeGraph() {
+    try {
+        showNotificationToast('Processing', 'Refreshing knowledge graph...', 'info');
+        
+        // Show loading overlay
+        showLoadingOverlay('Refreshing knowledge graph...');
+        
+        const response = await fetch('/ontology/populate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showNotificationToast('Success', 'Knowledge graph refreshed successfully', 'success');
+            await loadOntologyStatistics(); // Reload statistics
+        } else {
+            showNotificationToast('Error', data.error || 'Failed to refresh knowledge graph', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to refresh knowledge graph:', error);
+        showNotificationToast('Error', 'Failed to refresh knowledge graph', 'error');
+    } finally {
+        hideLoadingOverlay();
+    }
+}
+
+function exportOntology() {
+    showNotificationToast('Processing', 'Exporting ontology data...', 'info');
+    
+    fetch('/ontology/export?format=json')
+        .then(response => response.json())
+        .then(data => {
+            // Create download link
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ontology_export_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            URL.revokeObjectURL(url);
+            showNotificationToast('Success', 'Ontology data exported successfully', 'success');
+        })
+        .catch(error => {
+            console.error('Failed to export ontology:', error);
+            showNotificationToast('Error', 'Failed to export ontology data', 'error');
+        });
+}
+
+async function viewOntologyBrowser() {
+    try {
+        showLoadingOverlay('Loading ontology browser...');
+        
+        // Create and show modal
+        const modal = document.createElement('div');
+        modal.className = 'modal fade';
+        modal.innerHTML = `
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header gradient-primary text-white">
+                        <h5 class="modal-title"><i class="fas fa-brain me-2"></i>Knowledge Graph Browser</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-search me-2"></i>Search Concepts</h6>
+                                <input type="text" class="form-control" id="conceptSearch" placeholder="Search for concepts...">
+                                <div id="searchResults" class="mt-3"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-chart-bar me-2"></i>Graph Statistics</h6>
+                                <div id="modalStatistics">
+                                    <div class="text-center py-3">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-primary" onclick="refreshKnowledgeGraph()">
+                            <i class="fas fa-sync-alt me-1"></i>Refresh Graph
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        const bootstrapModal = new bootstrap.Modal(modal);
+        bootstrapModal.show();
+        
+        // Load statistics for the modal
+        await loadModalStatistics();
+        
+        // Add search functionality with debouncing
+        const searchInput = document.getElementById('conceptSearch');
+        let searchTimeout;
+        
+        searchInput.addEventListener('input', function(e) {
+            clearTimeout(searchTimeout);
+            const query = e.target.value;
+            
+            searchTimeout = setTimeout(() => {
+                if (query.length >= 2) {
+                    searchConcepts(query);
+                }
+            }, 300);
+        });
+        
+        // Clean up when modal is hidden
+        modal.addEventListener('hidden.bs.modal', function() {
+            document.body.removeChild(modal);
+        });
+    } catch (error) {
+        console.error('Failed to open ontology browser:', error);
+        showNotificationToast('Error', 'Failed to open ontology browser', 'error');
+    } finally {
+        hideLoadingOverlay();
+    }
+}
+
+function loadModalStatistics() {
+    fetch('/ontology/statistics')
+        .then(response => response.json())
+        .then(data => {
+            const statsDiv = document.getElementById('modalStatistics');
+            if (data.statistics) {
+                const stats = data.statistics;
+                statsDiv.innerHTML = `
+                    <div class="list-group">
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Total Concepts:</span>
+                            <strong>${stats.total_concepts || 0}</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Total Relationships:</span>
+                            <strong>${stats.total_relationships || 0}</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Average Connections:</span>
+                            <strong>${(stats.average_connections || 0).toFixed(2)}</strong>
+                        </div>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            document.getElementById('modalStatistics').innerHTML = '<div class="alert alert-warning">Failed to load statistics</div>';
+        });
+}
+
+function searchConcepts(query) {
+    if (query.length < 2) {
+        document.getElementById('searchResults').innerHTML = '';
+        return;
+    }
+    
+    fetch(`/ontology/concepts?q=${encodeURIComponent(query)}&limit=10`)
+        .then(response => response.json())
+        .then(data => {
+            const resultsDiv = document.getElementById('searchResults');
+            
+            if (data.concepts && data.concepts.length > 0) {
+                const resultsList = data.concepts.map(concept => `
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">${concept.name}</h6>
+                            <small class="text-muted">${concept.system}</small>
+                        </div>
+                        <p class="mb-1">${concept.description || 'No description'}</p>
+                        <small class="text-muted">Type: ${concept.concept_type}</small>
+                    </div>
+                `).join('');
+                
+                resultsDiv.innerHTML = `<div class="list-group">${resultsList}</div>`;
+            } else {
+                resultsDiv.innerHTML = '<div class="alert alert-info">No concepts found</div>';
+            }
+        })
+        .catch(error => {
+            document.getElementById('searchResults').innerHTML = '<div class="alert alert-warning">Search failed</div>';
+        });
+}
+
+// Real-time updates (reuse global socket from main.js without redeclaring)
+(function attachAdminSocketHandlers() {
+    function register() {
+        try {
+            if (typeof socket !== 'undefined' && socket) {
+                socket.on('admin_update', function(data) {
+                    // Update dashboard in real-time
+                    updateDashboardStats(data);
+                });
+                return true;
+            }
+        } catch (e) {
+            // swallow and retry
+        }
+        return false;
+    }
+    if (!register()) {
+        let attempts = 0;
+        const iv = setInterval(() => {
+            attempts++;
+            if (register() || attempts > 40) { // ~10s max wait
+                clearInterval(iv);
+            }
+        }, 250);
+    }
+})();
+
+function updateDashboardStats(data) {
+    // Update statistics cards
+    if (data.total_users !== undefined) {
+        document.querySelector('.metric-card h3').textContent = data.total_users;
+    }
+    
+    // Show notification
+    if (data.notification) {
+        showNotificationToast(data.notification.title, data.notification.message, 'info');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}My Mappings - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mapping-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid transparent;
+    }
+    .mapping-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .mapping-card.verified {
+        border-left-color: #28a745;
+    }
+    .mapping-card.pending {
+        border-left-color: #ffc107;
+    }
+    .confidence-badge {
+        min-width: 60px;
+        display: inline-block;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <h1 class="card-title mb-2">
+                        <i class="fas fa-project-diagram me-3"></i>My Mappings
+                    </h1>
+                    <p class="card-text mb-0">View and manage your TRADMED to ICD-11 mappings</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Row -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-2">Total Mappings</h6>
+                            <h2 class="card-title mb-0">{{ mappings.total }}</h2>
+                        </div>
+                        <i class="fas fa-database fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-2">Verified</h6>
+                            <h2 class="card-title mb-0">
+                                {{ mappings.items|selectattr('is_verified')|list|length }}
+                            </h2>
+                        </div>
+                        <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-2">Pending</h6>
+                            <h2 class="card-title mb-0">
+                                {{ mappings.items|rejectattr('is_verified')|list|length }}
+                            </h2>
+                        </div>
+                        <i class="fas fa-clock fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-subtitle mb-2">Current Page</h6>
+                            <h2 class="card-title mb-0">{{ mappings.page }}/{{ mappings.pages }}</h2>
+                        </div>
+                        <i class="fas fa-file-alt fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mappings List -->
+    <div class="row">
+        <div class="col-12">
+            {% if mappings.items %}
+                {% for mapping in mappings.items %}
+                <div class="card mapping-card mb-3 {% if mapping.is_verified %}verified{% else %}pending{% endif %}">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <h5 class="card-title mb-2">
+                                    <i class="fas fa-leaf text-success me-2"></i>{{ mapping.tradmed_term.term_name }}
+                                </h5>
+                                <p class="text-muted mb-0">
+                                    <small>
+                                        <i class="fas fa-tag me-1"></i>{{ mapping.tradmed_term.system }}
+                                    </small>
+                                </p>
+                            </div>
+                            <div class="col-md-1 text-center">
+                                <i class="fas fa-arrow-right fa-2x text-muted"></i>
+                            </div>
+                            <div class="col-md-4">
+                                <h5 class="card-title mb-2">
+                                    <span class="badge bg-primary">{{ mapping.icd11_term.icd_code }}</span>
+                                </h5>
+                                <p class="text-muted mb-0">
+                                    <small>{{ mapping.icd11_term.term_name }}</small>
+                                </p>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="d-flex flex-column gap-2">
+                                    <!-- Type Badge -->
+                                    {% if mapping.mapping_type == 'direct' %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-link me-1"></i>Direct
+                                        </span>
+                                    {% elif mapping.mapping_type == 'symptomatic' %}
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-random me-1"></i>Symptomatic
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-lightbulb me-1"></i>{{ mapping.mapping_type|title }}
+                                        </span>
+                                    {% endif %}
+                                    
+                                    <!-- Confidence Badge -->
+                                    {% set confidence = (mapping.confidence_score * 100)|int %}
+                                    {% if confidence >= 75 %}
+                                        <span class="badge bg-success confidence-badge">
+                                            <i class="fas fa-chart-line me-1"></i>{{ confidence }}%
+                                        </span>
+                                    {% elif confidence >= 50 %}
+                                        <span class="badge bg-warning confidence-badge">
+                                            <i class="fas fa-chart-line me-1"></i>{{ confidence }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-danger confidence-badge">
+                                            <i class="fas fa-chart-line me-1"></i>{{ confidence }}%
+                                        </span>
+                                    {% endif %}
+                                    
+                                    <!-- Verification Status -->
+                                    {% if mapping.is_verified %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>Verified
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-clock me-1"></i>Pending
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if mapping.reasoning %}
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="alert alert-info mb-0">
+                                    <strong><i class="fas fa-info-circle me-2"></i>Reasoning:</strong>
+                                    <p class="mb-0 mt-2">{{ mapping.reasoning }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar me-1"></i>Created: {{ mapping.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </small>
+                                    <div class="btn-group">
+                                        <a href="{{ url_for('mapping.visualize_mapping', mapping_id=mapping.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye me-1"></i>View Details
+                                        </a>
+                                        <a href="{{ url_for('mapping.edit_mapping', mapping_id=mapping.id) }}" 
+                                           class="btn btn-sm btn-outline-info">
+                                            <i class="fas fa-edit me-1"></i>Edit
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <!-- Pagination -->
+                {% if mappings.pages > 1 %}
+                <nav aria-label="Mappings pagination" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if mappings.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('dashboard.mappings', page=mappings.prev_num) }}">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link"><i class="fas fa-chevron-left"></i> Previous</span>
+                        </li>
+                        {% endif %}
+
+                        {% for page_num in mappings.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+                            {% if page_num %}
+                                {% if page_num == mappings.page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                                {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('dashboard.mappings', page=page_num) }}">{{ page_num }}</a>
+                                </li>
+                                {% endif %}
+                            {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if mappings.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('dashboard.mappings', page=mappings.next_num) }}">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Next <i class="fas fa-chevron-right"></i></span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+
+            {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-inbox fa-4x text-muted mb-4"></i>
+                        <h4 class="text-muted mb-3">No Mappings Yet</h4>
+                        <p class="text-muted mb-4">You haven't created any mappings yet. Start by creating your first mapping!</p>
+                        <a href="{{ url_for('mapping.create_mapping') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Create Your First Mapping
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Mapping{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Edit Mapping #{{ mapping.id }}</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">TRADMED Term</label>
+                            <input type="text" class="form-control" value="{{ mapping.tradmed_term.term_name }}" disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">ICD-11 Code</label>
+                            <input type="text" class="form-control" value="{{ mapping.icd11_term.icd_code }} - {{ mapping.icd11_term.term_name }}" disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mapping Type</label>
+                            <select name="mapping_type" class="form-select">
+                                <option value="direct" {% if mapping.mapping_type == 'direct' %}selected{% endif %}>Direct</option>
+                                <option value="symptomatic" {% if mapping.mapping_type == 'symptomatic' %}selected{% endif %}>Symptomatic</option>
+                                <option value="suggested" {% if mapping.mapping_type == 'suggested' %}selected{% endif %}>Suggested</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Confidence Score (0.0 - 1.0)</label>
+                            <input name="confidence_score" type="number" step="0.01" min="0" max="1" class="form-control" value="{{ mapping.confidence_score }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Reasoning / Notes</label>
+                            <textarea name="reasoning" class="form-control" rows="4">{{ mapping.reasoning or '' }}</textarea>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" value="1" id="isVerified" name="is_verified" {% if mapping.is_verified %}checked{% endif %}>
+                            <label class="form-check-label" for="isVerified">Verified</label>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('mapping.visualize_mapping', mapping_id=mapping.id) }}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

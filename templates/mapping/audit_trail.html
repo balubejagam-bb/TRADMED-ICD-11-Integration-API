@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+
+{% block title %}Mapping Audit Trail - {{ mapping.tradmed_term.term_name }} → {{ mapping.icd11_term.icd_code }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .audit-timeline {
+        position: relative;
+        padding: 20px 0;
+    }
+    .audit-timeline::before {
+        content: '';
+        position: absolute;
+        left: 30px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(180deg, #007bff 0%, #e9ecef 100%);
+    }
+    .audit-entry {
+        position: relative;
+        padding-left: 70px;
+        margin-bottom: 30px;
+    }
+    .audit-icon {
+        position: absolute;
+        left: 15px;
+        width: 30px;
+        height: 30px;
+        background: white;
+        border: 3px solid;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+    }
+    .audit-icon.created {
+        border-color: #28a745;
+        color: #28a745;
+    }
+    .audit-icon.modified {
+        border-color: #ffc107;
+        color: #ffc107;
+    }
+    .audit-icon.verified {
+        border-color: #007bff;
+        color: #007bff;
+    }
+    .audit-icon.fhir_generated {
+        border-color: #17a2b8;
+        color: #17a2b8;
+    }
+    .confidence-breakdown {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    .confidence-item {
+        background: #f8f9fa;
+        padding: 1rem;
+        border-radius: 8px;
+        border-left: 4px solid #007bff;
+    }
+    .confidence-bar {
+        height: 8px;
+        background: #e9ecef;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 0.5rem;
+    }
+    .confidence-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%);
+        transition: width 0.3s ease;
+    }
+    .reasoning-step {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+    }
+    .reasoning-step-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        color: #007bff;
+        margin-bottom: 0.5rem;
+    }
+    .badge-score {
+        font-size: 0.85rem;
+        padding: 0.35rem 0.65rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h1 class="card-title">
+                                <i class="fas fa-history me-3"></i>Mapping Audit Trail
+                            </h1>
+                            <p class="card-text mb-2">
+                                Complete decision history and AI reasoning transparency
+                            </p>
+                            <div class="mt-3">
+                                <span class="badge bg-light text-dark me-2">
+                                    <strong>TRADMED:</strong> {{ mapping.tradmed_term.term_name }} ({{ mapping.tradmed_term.system }})
+                                </span>
+                                <i class="fas fa-arrow-right mx-2"></i>
+                                <span class="badge bg-light text-dark">
+                                    <strong>ICD-11:</strong> {{ mapping.icd11_term.icd_code }} - {{ mapping.icd11_term.term_name }}
+                                </span>
+                            </div>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('mapping.visualize_mapping', mapping_id=mapping.id) }}" class="btn btn-light">
+                                <i class="fas fa-eye me-2"></i>View Mapping
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- AI Explainability Panel -->
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-brain me-2"></i>AI Decision Explainability
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if explainability %}
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-2">AI Model</h6>
+                        <p class="mb-1">
+                            <span class="badge bg-info">{{ explainability.ai_model }}</span>
+                        </p>
+                        <small class="text-muted">
+                            Temperature: {{ explainability.ai_settings.temperature }} | 
+                            Max Tokens: {{ explainability.ai_settings.max_tokens }}
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-3">Confidence Breakdown</h6>
+                        <div class="confidence-breakdown">
+                            {% if explainability.confidence_breakdown.linguistic_similarity %}
+                            <div class="confidence-item">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small>Linguistic Similarity</small>
+                                    <strong>{{ "%.0f"|format(explainability.confidence_breakdown.linguistic_similarity * 100) }}%</strong>
+                                </div>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" style="width: {{ explainability.confidence_breakdown.linguistic_similarity * 100 }}%"></div>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if explainability.confidence_breakdown.symptom_match %}
+                            <div class="confidence-item">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small>Symptom Match</small>
+                                    <strong>{{ "%.0f"|format(explainability.confidence_breakdown.symptom_match * 100) }}%</strong>
+                                </div>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" style="width: {{ explainability.confidence_breakdown.symptom_match * 100 }}%"></div>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if explainability.confidence_breakdown.treatment_correlation %}
+                            <div class="confidence-item">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small>Treatment Correlation</small>
+                                    <strong>{{ "%.0f"|format(explainability.confidence_breakdown.treatment_correlation * 100) }}%</strong>
+                                </div>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" style="width: {{ explainability.confidence_breakdown.treatment_correlation * 100 }}%"></div>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if explainability.confidence_breakdown.cultural_context %}
+                            <div class="confidence-item">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small>Cultural Context</small>
+                                    <strong>{{ "%.0f"|format(explainability.confidence_breakdown.cultural_context * 100) }}%</strong>
+                                </div>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" style="width: {{ explainability.confidence_breakdown.cultural_context * 100 }}%"></div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if explainability.alternatives_considered %}
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-2">Alternatives Considered</h6>
+                        <div class="list-group">
+                            {% for alt in explainability.alternatives_considered[:3] %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>{{ alt.icd_code }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ alt.term_name[:40] }}...</small>
+                                    </div>
+                                    <span class="badge bg-secondary badge-score">
+                                        {{ "%.0f"|format(alt.confidence * 100) }}%
+                                    </span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="text-muted small">
+                        <i class="fas fa-clock me-1"></i>
+                        Decision made: {{ explainability.decision_timestamp }}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        No explainability data available
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Timeline -->
+        <div class="col-lg-8 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-timeline me-2"></i>Complete Audit Timeline
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if audit_trail %}
+                    <div class="audit-timeline">
+                        {% for entry in audit_trail %}
+                        <div class="audit-entry">
+                            <div class="audit-icon {{ entry.action_type }}">
+                                {% if entry.action_type == 'created' %}
+                                <i class="fas fa-plus"></i>
+                                {% elif entry.action_type == 'modified' %}
+                                <i class="fas fa-edit"></i>
+                                {% elif entry.action_type == 'verified' %}
+                                <i class="fas fa-check"></i>
+                                {% elif entry.action_type == 'fhir_generated' %}
+                                <i class="fas fa-file-code"></i>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="mb-0">
+                                            <span class="badge bg-{{ entry.action_type == 'created' and 'success' or entry.action_type == 'verified' and 'primary' or entry.action_type == 'fhir_generated' and 'info' or 'warning' }}">
+                                                {{ entry.action_type.upper().replace('_', ' ') }}
+                                            </span>
+                                        </h6>
+                                        <small class="text-muted">
+                                            <i class="far fa-clock me-1"></i>
+                                            {{ entry.timestamp }}
+                                        </small>
+                                    </div>
+
+                                    {% if entry.reasoning_chain %}
+                                    <div class="mt-3">
+                                        <strong class="text-muted mb-2 d-block">AI Reasoning Steps:</strong>
+                                        {% for key, value in entry.reasoning_chain.items() %}
+                                        {% if value %}
+                                        <div class="reasoning-step">
+                                            <div class="reasoning-step-header">
+                                                <i class="fas fa-arrow-right"></i>
+                                                {{ key.replace('_', ' ').title() }}
+                                            </div>
+                                            <div class="text-muted small">
+                                                {{ value if value is string else value|tojson }}
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+
+                                    {% if entry.modification_reason %}
+                                    <div class="mt-3">
+                                        <strong class="text-muted">Reason:</strong>
+                                        <p class="mb-0">{{ entry.modification_reason }}</p>
+                                    </div>
+                                    {% endif %}
+
+                                    {% if entry.fhir_generated %}
+                                    <div class="mt-3">
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i>
+                                            FHIR Resources Generated
+                                        </span>
+                                        {% if entry.fhir_validation_status %}
+                                        <span class="badge bg-info ms-2">
+                                            Validation: {{ entry.fhir_validation_status }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+
+                                    <div class="mt-3 text-muted small">
+                                        <i class="fas fa-user me-1"></i>User ID: {{ entry.user_id }}
+                                        {% if entry.ip_address %}
+                                        | <i class="fas fa-network-wired me-1"></i>{{ entry.ip_address }}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        No audit trail available for this mapping
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center">
+                    <button class="btn btn-primary me-2" onclick="exportAuditTrail()">
+                        <i class="fas fa-download me-2"></i>Export Audit Trail
+                    </button>
+                    <button class="btn btn-info me-2" onclick="printAuditTrail()">
+                        <i class="fas fa-print me-2"></i>Print Report
+                    </button>
+                    <a href="{{ url_for('mapping.index') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Mappings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportAuditTrail() {
+    const data = {{ audit_trail|tojson }};
+    const dataStr = JSON.stringify(data, null, 2);
+    const dataBlob = new Blob([dataStr], {type: 'application/json'});
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'mapping_audit_trail_{{ mapping.id }}.json';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function printAuditTrail() {
+    window.print();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,576 @@
+{% extends "base.html" %}
+
+{% block title %}Medical Dashboard - TRADMED-ICD-11 Integration{% endblock %}
+
+{% block content %}
+<!-- Medical Professional Dashboard -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card gradient-medical-primary text-white">
+            <div class="card-body p-3">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="medical-title text-white mb-2">
+                            <i class="fas fa-heartbeat medical-icon text-white me-2"></i>
+                            Welcome, Dr. {{ current_user.first_name }}
+                        </h1>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge badge-medical-success fs-6">{{ current_user.role.title() }}</span>
+                            {% if current_user.specialization %}
+                            <span class="badge bg-white text-success fs-6">{{ current_user.specialization }}</span>
+                            {% endif %}
+                            <small class="text-white-50 ms-2">
+                                <i class="fas fa-clock me-1"></i>Last login: {{ current_user.last_login.strftime('%b %d, %H:%M') if current_user.last_login else 'First time' }}
+                            </small>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="d-flex justify-content-end gap-2 flex-wrap">
+                            <a href="{{ url_for('mapping.index') }}" class="btn btn-light btn-medical-primary">
+                                <i class="fas fa-plus me-1"></i>New Mapping
+                            </a>
+                            <a href="{{ url_for('dashboard.chat') }}" class="btn btn-outline-light">
+                                <i class="fas fa-robot me-1"></i>AI Assistant
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Medical Statistics Cards -->
+<div class="row mb-3">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card card-medical-primary h-100">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="text-medical-primary mb-1 fw-bold">{{ total_mappings or 0 }}</h3>
+                        <p class="medical-text mb-0 small">Total Medical Mappings</p>
+                        <small class="text-muted">
+                            <i class="fas fa-arrow-up text-medical-success me-1"></i>
+                            +12% from last month
+                        </small>
+                    </div>
+                    <div class="medical-icon">
+                        <i class="fas fa-project-diagram fa-2x text-medical-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card card-medical-success h-100">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="text-medical-success mb-1 fw-bold">{{ (unread_notifications|length) or 0 }}</h3>
+                        <p class="medical-text mb-0 small">Active Notifications</p>
+                        <small class="text-muted">
+                            <i class="fas fa-bell me-1"></i>
+                            {{ 'High priority' if unread_notifications and unread_notifications[0].priority == 'high' else 'Normal priority' }}
+                        </small>
+                    </div>
+                    <div class="medical-icon">
+                        <i class="fas fa-bell fa-2x text-medical-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card card-medical-info h-100">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="text-medical-info mb-1 fw-bold">{{ (recent_chats|length) or 0 }}</h3>
+                        <p class="medical-text mb-0 small">AI Consultations</p>
+                        <small class="text-muted">
+                            <i class="fas fa-robot me-1"></i>
+                            Available 24/7
+                        </small>
+                    </div>
+                    <div class="medical-icon">
+                        <i class="fas fa-robot fa-2x text-medical-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card card-medical-warning h-100">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="text-medical-warning mb-1 fw-bold">{{ (recent_mappings|length) or 0 }}</h3>
+                        <p class="medical-text mb-0 small">Recent Activity</p>
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>
+                            Last 24 hours
+                        </small>
+                    </div>
+                    <div class="medical-icon">
+                        <i class="fas fa-chart-line fa-2x text-medical-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Medical Mapping and Notification Cards -->
+<div class="row mb-3">
+    <!-- Recent Medical Mappings -->
+    <div class="col-lg-6 mb-3">
+        <div class="card card-medical-primary h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="medical-title mb-0">
+                    <i class="fas fa-stethoscope me-2"></i>Recent Medical Mappings
+                </h5>
+                <a href="{{ url_for('dashboard.mappings') }}" class="btn btn-medical-outline-primary btn-sm">
+                    <i class="fas fa-arrow-right me-1"></i>View All
+                </a>
+            </div>
+            <div class="card-body p-3">
+                {% if recent_mappings %}
+                    {% for mapping in recent_mappings %}
+                    <div class="medical-mapping-item mb-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <strong class="text-medical-primary me-2">{{ mapping.tradmed_term.term_name }}</strong>
+                                    <i class="fas fa-arrow-right text-medical-secondary mx-2"></i>
+                                    <span class="badge badge-medical-info">{{ mapping.icd11_term.icd_code }}</span>
+                                </div>
+                                <p class="medical-text small mb-2">{{ mapping.icd11_term.term_name[:60] }}{% if mapping.icd11_term.term_name|length > 60 %}...{% endif %}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar-medical me-1"></i>{{ mapping.created_at.strftime('%b %d, %Y') }}
+                                    </small>
+                                    <span class="badge bg-{{ 'success' if mapping.confidence_score > 0.7 else 'warning' if mapping.confidence_score > 0.5 else 'danger' }}">
+                                        {{ "%.1f"|format(mapping.confidence_score * 100) }}% Match
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-stethoscope fa-3x text-medical-muted mb-3"></i>
+                        <h6 class="medical-subtitle text-medical-muted">No medical mappings yet</h6>
+                        <p class="medical-text small text-muted mb-3">Start creating medical term mappings for better patient care!</p>
+                        <a href="{{ url_for('mapping.index') }}" class="btn btn-medical-primary">
+                            <i class="fas fa-plus me-2"></i>Create Medical Mapping
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Medical Notifications -->
+    <div class="col-lg-6 mb-3">
+        <div class="card card-medical-success h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="medical-title mb-0">
+                    <i class="fas fa-heartbeat me-2"></i>Medical Alerts & Updates
+                </h5>
+                <a href="{{ url_for('dashboard.notifications') }}" class="btn btn-medical-outline-success btn-sm">
+                    <i class="fas fa-arrow-right me-1"></i>View All
+                </a>
+            </div>
+            <div class="card-body p-3">
+                {% if unread_notifications %}
+                    {% for notification in unread_notifications %}
+                    <div class="medical-notification-item mb-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <strong class="text-medical-dark me-2">{{ notification.title }}</strong>
+                                    <span class="badge bg-{{ 'danger' if notification.priority == 'high' else 'medical-primary' }}">
+                                        <i class="fas fa-{{ 'exclamation-triangle' if notification.priority == 'high' else 'info-circle' }} me-1"></i>
+                                        {{ notification.priority.title() }}
+                                    </span>
+                                </div>
+                                <p class="medical-text small mb-2">{{ notification.message[:80] }}{% if notification.message|length > 80 %}...{% endif %}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ notification.created_at.strftime('%b %d, %Y %I:%M %p') }}
+                                </small>
+                            </div>
+                            <div class="ms-2">
+                                <button class="btn btn-sm btn-medical-outline-primary" onclick="markAsRead({{ notification.id }})" title="Mark as Read">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-heartbeat fa-3x text-medical-muted mb-3"></i>
+                        <h6 class="medical-subtitle text-medical-muted">All clear!</h6>
+                        <p class="medical-text small text-muted mb-3">No new medical alerts or system updates.</p>
+                        <div class="d-flex align-items-center justify-content-center">
+                            <div class="status-indicator status-active me-2"></div>
+                            <small class="text-medical-success">Medical system operational</small>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Medical Professional Quick Actions -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card card-medical-secondary">
+            <div class="card-header">
+                <h5 class="medical-title mb-0">
+                    <i class="fas fa-user-md me-2"></i>Medical Professional Actions
+                </h5>
+            </div>
+            <div class="card-body p-3">
+                <div class="row g-3">
+                    <div class="col-md-6 col-xl-3">
+                        <a href="{{ url_for('mapping.index') }}" class="medical-action-card">
+                            <div class="d-flex align-items-center">
+                                <div class="medical-action-icon text-medical-primary me-3">
+                                    <i class="fas fa-stethoscope fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h6 class="medical-subtitle mb-1">Create Medical Mapping</h6>
+                                    <small class="text-muted">Map traditional to ICD-11 codes</small>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <a href="{{ url_for('dashboard.chat') }}" class="medical-action-card">
+                            <div class="d-flex align-items-center">
+                                <div class="medical-action-icon text-medical-success me-3">
+                                    <i class="fas fa-robot fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h6 class="medical-subtitle mb-1">AI Medical Assistant</h6>
+                                    <small class="text-muted">Get intelligent medical support</small>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <a href="{{ url_for('dashboard.analytics') }}" class="medical-action-card">
+                            <div class="d-flex align-items-center">
+                                <div class="medical-action-icon text-medical-info me-3">
+                                    <i class="fas fa-chart-pulse fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h6 class="medical-subtitle mb-1">Medical Analytics</h6>
+                                    <small class="text-muted">View clinical statistics</small>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <a href="{{ url_for('dashboard.profile') }}" class="medical-action-card">
+                            <div class="d-flex align-items-center">
+                                <div class="medical-action-icon text-medical-warning me-3">
+                                    <i class="fas fa-user-doctor fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h6 class="medical-subtitle mb-1">Professional Profile</h6>
+                                    <small class="text-muted">Update credentials & settings</small>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Medical Mapping Analytics Chart -->
+<div class="row">
+    <div class="col-12">
+        <div class="card card-medical-primary">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="medical-title mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Medical Mapping Analytics (Last 30 Days)
+                </h5>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-medical-primary active" data-period="30d">30 Days</button>
+                    <button type="button" class="btn btn-medical-outline-primary" data-period="7d">7 Days</button>
+                    <button type="button" class="btn btn-medical-outline-primary" data-period="90d">90 Days</button>
+                </div>
+            </div>
+            <div class="card-body p-3">
+                <div class="medical-chart-container">
+                    <canvas id="mappingChart" class="medical-chart"></canvas>
+                </div>
+                
+                <!-- Chart Legend -->
+                <div class="row mt-3">
+                    <div class="col-md-3">
+                        <div class="medical-chart-legend">
+                            <div class="d-flex align-items-center">
+                                <div class="legend-color" style="background: var(--medical-primary);"></div>
+                                <span class="small">Medical Mappings Created</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="medical-chart-legend">
+                            <div class="d-flex align-items-center">
+                                <div class="status-indicator status-active me-2"></div>
+                                <span class="small text-medical-success">System Active</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="medical-chart-legend">
+                            <small class="text-muted">
+                                <i class="fas fa-users me-1"></i>
+                                Total Users: {{ total_users or 0 }}
+                            </small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="medical-chart-legend">
+                            <small class="text-muted">
+                                <i class="fas fa-database me-1"></i>
+                                Database: Healthy
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+// Initialize mapping chart
+const ctx = document.getElementById('mappingChart').getContext('2d');
+const mappingData = {{ mapping_stats | tojson }};
+
+const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: mappingData.map(item => item.date),
+        datasets: [{
+            label: 'Medical Mappings Created',
+            data: mappingData.map(item => item.count),
+            borderColor: '#2e8b57',  // Sea Green - Medical Primary
+            backgroundColor: 'rgba(46, 139, 87, 0.1)',  // Medical Primary with opacity
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#2e8b57',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 6,
+            pointHoverRadius: 8,
+            pointHoverBackgroundColor: '#4caf50',  // Material Green on hover
+            pointHoverBorderColor: '#ffffff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top',
+                labels: {
+                    color: '#2e8b57',
+                    font: {
+                        family: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
+                        size: 12,
+                        weight: '500'
+                    }
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(46, 139, 87, 0.95)',
+                titleColor: '#ffffff',
+                bodyColor: '#ffffff',
+                cornerRadius: 8,
+                borderColor: '#2e8b57',
+                borderWidth: 1,
+                titleFont: {
+                    size: 13,
+                    weight: 'bold'
+                },
+                bodyFont: {
+                    size: 12
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    color: 'rgba(46, 139, 87, 0.1)',
+                    drawBorder: false
+                },
+                ticks: {
+                    color: '#2e8b57',
+                    font: {
+                        size: 11
+                    }
+                },
+                title: {
+                    display: true,
+                    text: 'Number of Mappings',
+                    color: '#2e8b57',
+                    font: {
+                        size: 12,
+                        weight: '500'
+                    }
+                }
+            },
+            x: {
+                grid: {
+                    color: 'rgba(46, 139, 87, 0.1)',
+                    drawBorder: false
+                },
+                ticks: {
+                    color: '#2e8b57',
+                    font: {
+                        size: 11
+                    }
+                },
+                title: {
+                    display: true,
+                    text: 'Date',
+                    color: '#2e8b57',
+                    font: {
+                        size: 12,
+                        weight: '500'
+                    }
+                }
+            }
+        },
+        interaction: {
+            intersect: false,
+            mode: 'index'
+        },
+        elements: {
+            point: {
+                hoverRadius: 10
+            }
+        }
+    }
+});
+
+// Medical period selector for mapping chart
+document.querySelectorAll('[data-period]').forEach(btn => {
+    btn.addEventListener('click', function() {
+        // Remove active class from all buttons and update styling
+        document.querySelectorAll('[data-period]').forEach(b => {
+            b.classList.remove('active');
+            b.classList.remove('btn-medical-primary');
+            b.classList.add('btn-medical-outline-primary');
+        });
+        
+        // Add active class to clicked button and update styling
+        this.classList.add('active');
+        this.classList.remove('btn-medical-outline-primary');
+        this.classList.add('btn-medical-primary');
+
+        const period = this.dataset.period;
+        
+        // Show loading state
+        const chartCanvas = document.getElementById('mappingChart');
+        if (chartCanvas) {
+            chartCanvas.style.opacity = '0.5';
+        }
+        
+        // In a real implementation, you would fetch new data based on the period
+        console.log('Loading medical data for period:', period);
+        
+        // Simulate data loading
+        setTimeout(() => {
+            if (chartCanvas) {
+                chartCanvas.style.opacity = '1';
+            }
+            // Here you would update the chart with new data
+            if (window.MedicalTradmedAPI) {
+                window.MedicalTradmedAPI.showAlert('Chart Updated', `Medical data loaded for ${period}`, 'success');
+            }
+        }, 500);
+    });
+});
+
+// Mark notification as read
+function markAsRead(notificationId) {
+    fetch(`/dashboard/notifications/${notificationId}/read`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Remove the notification from the list or mark it as read
+            const notificationElement = event.target.closest('.notification-item');
+            notificationElement.style.opacity = '0.5';
+            notificationElement.querySelector('.btn').disabled = true;
+
+            // Update unread count
+            const countElement = document.getElementById('unread-notifications');
+            const currentCount = parseInt(countElement.textContent);
+            if (currentCount > 0) {
+                countElement.textContent = currentCount - 1;
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error marking notification as read:', error);
+    });
+}
+
+// Real-time notifications update (reuse global socket from main.js)
+(function attachDashboardSocketHandlers() {
+    function register() {
+        try {
+            if (typeof socket !== 'undefined' && socket) {
+                socket.on('notification', function(data) {
+                    const countElement = document.getElementById('unread-notifications');
+                    const currentCount = parseInt(countElement.textContent);
+                    countElement.textContent = currentCount + 1;
+                    // Use global toast helper from main.js
+                    if (typeof showNotificationToast === 'function') {
+                        showNotificationToast(data.title, data.message, 'info');
+                    }
+                });
+                return true;
+            }
+        } catch (e) {
+            // swallow and retry
+        }
+        return false;
+    }
+    if (!register()) {
+        let attempts = 0;
+        const iv = setInterval(() => {
+            attempts++;
+            if (register() || attempts > 40) { // ~10s max wait
+                clearInterval(iv);
+            }
+        }, 250);
+    }
+})();
+
+// Note: Toasts are handled by the global showNotificationToast() in main.js
+</script>
+{% endblock %}

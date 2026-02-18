@@ -1,0 +1,541 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard - TRADMED-ICD-11 API{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        transition: transform 0.2s;
+        border-left: 4px solid;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .stat-card.primary {
+        border-left-color: #007bff;
+    }
+    .stat-card.success {
+        border-left-color: #28a745;
+    }
+    .stat-card.warning {
+        border-left-color: #ffc107;
+    }
+    .stat-card.info {
+        border-left-color: #17a2b8;
+    }
+    .stat-card.danger {
+        border-left-color: #dc3545;
+    }
+    .stat-icon {
+        font-size: 2.5rem;
+        opacity: 0.3;
+    }
+    .chart-container {
+        position: relative;
+        height: 400px;
+        margin-bottom: 2rem;
+    }
+    .activity-item {
+        border-left: 3px solid #e9ecef;
+        padding-left: 1rem;
+        margin-bottom: 1rem;
+        position: relative;
+    }
+    .activity-item:before {
+        content: '';
+        position: absolute;
+        left: -7px;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #007bff;
+        border: 2px solid #fff;
+    }
+    .trend-up {
+        color: #28a745;
+    }
+    .trend-down {
+        color: #dc3545;
+    }
+    .progress-thin {
+        height: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <h1 class="card-title">
+                        <i class="fas fa-chart-line me-3"></i>Analytics Dashboard
+                    </h1>
+                    <p class="card-text mb-0">Comprehensive insights into your TRADMED-ICD-11 mapping activities</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card primary h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Total Mappings</h6>
+                            <h2 class="mb-1">{{ stats.total_mappings }}</h2>
+                            <small class="text-success">
+                                <i class="fas fa-arrow-up me-1"></i>
+                                {{ stats.mapping_growth }}% from last month
+                            </small>
+                        </div>
+                        <div class="stat-icon text-primary">
+                            <i class="fas fa-project-diagram"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card success h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Verified Mappings</h6>
+                            <h2 class="mb-1">{{ stats.verified_mappings }}</h2>
+                            <small class="text-muted">
+                                {{ stats.verification_rate }}% verification rate
+                            </small>
+                        </div>
+                        <div class="stat-icon text-success">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card warning h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Avg Confidence</h6>
+                            <h2 class="mb-1">{{ "%.1f"|format(stats.avg_confidence * 100) }}%</h2>
+                            <small class="text-muted">
+                                Across all mappings
+                            </small>
+                        </div>
+                        <div class="stat-icon text-warning">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card info h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Active This Week</h6>
+                            <h2 class="mb-1">{{ stats.weekly_mappings }}</h2>
+                            <small class="text-muted">
+                                Last 7 days
+                            </small>
+                        </div>
+                        <div class="stat-icon text-info">
+                            <i class="fas fa-calendar-week"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Mapping Growth Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center gradient-primary">
+                    <h5 class="mb-0 text-white">
+                        <i class="fas fa-chart-area me-2"></i>Mapping Activity Over Time
+                    </h5>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-light active" data-period="7d">7D</button>
+                        <button type="button" class="btn btn-light" data-period="30d">30D</button>
+                        <button type="button" class="btn btn-light" data-period="90d">90D</button>
+                        <button type="button" class="btn btn-light" data-period="1y">1Y</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <div id="mappingGrowthChart"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mapping Types Distribution -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header gradient-success">
+                    <h5 class="mb-0 text-white">
+                        <i class="fas fa-pie-chart me-2"></i>Mapping Types Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <div id="mappingTypesPie"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Charts Row -->
+    <div class="row mb-4">
+        <!-- Confidence Score Trends -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header gradient-warning">
+                    <h5 class="mb-0 text-white">
+                        <i class="fas fa-chart-line me-2"></i>Confidence Score Trends
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <div id="confidenceTrendsChart"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Usage Heatmap -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header gradient-info">
+                    <h5 class="mb-0 text-white">
+                        <i class="fas fa-fire me-2"></i>TRADMED System Usage
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <div id="systemUsageChart"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity Timeline and Top Terms -->
+    <div class="row mb-4">
+        <!-- Activity Timeline -->
+        <div class="col-lg-8 mb-4">
+            <div class="card h-100">
+                <div class="card-header gradient-secondary">
+                    <h5 class="mb-0 text-white">
+                        <i class="fas fa-history me-2"></i>Recent Activity Timeline
+                    </h5>
+                </div>
+                <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                    <div class="timeline position-relative">
+                        {% if recent_activities %}
+                        {% for activity in recent_activities %}
+                        <div class="activity-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ activity.title }}</h6>
+                                    <p class="mb-2 text-muted small">{{ activity.description }}</p>
+                                    <small class="text-muted">
+                                        <i class="far fa-clock me-1"></i>
+                                        {{ activity.timestamp.strftime('%b %d, %Y at %I:%M %p') }}
+                                    </small>
+                                </div>
+                                <span class="badge bg-{{ activity.badge_class }} ms-3">
+                                    {{ activity.type }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No recent activity</h5>
+                            <p class="text-muted">Start creating mappings to see your activity here!</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top ICD-11 Codes -->
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header gradient-danger">
+                    <h5 class="mb-0 text-white">
+                        <i class="fas fa-trophy me-2"></i>Top Mapped ICD-11 Codes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if top_icd_codes %}
+                    <div class="list-group list-group-flush">
+                        {% for code in top_icd_codes[:5] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 border-0">
+                            <div class="d-flex align-items-center">
+                                <div class="badge bg-primary me-3 fs-6">{{ code.icd_code }}</div>
+                                <div>
+                                    <div class="fw-bold">{{ code.term_name[:30] }}{% if code.term_name|length > 30 %}...{% endif %}</div>
+                                    <small class="text-muted">{{ code.mapping_count }} mappings</small>
+                                </div>
+                            </div>
+                            <div class="progress" style="width: 60px; height: 6px;">
+                                <div class="progress-bar bg-primary" style="width: {{ (code.mapping_count / top_icd_codes[0].mapping_count * 100)|int }}%"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                        <h6 class="text-muted">No mapping data yet</h6>
+                        <p class="text-muted small">Create some mappings to see top codes here!</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Metrics -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tachometer-alt me-2"></i>Performance Metrics
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Direct Mappings</span>
+                                <strong>{{ stats.direct_count }} ({{ "%.1f"|format(stats.direct_percentage) }}%)</strong>
+                            </div>
+                            <div class="progress progress-thin">
+                                <div class="progress-bar bg-success" role="progressbar" 
+                                     style="width: {{ stats.direct_percentage }}%"
+                                     aria-valuenow="{{ stats.direct_percentage }}" 
+                                     aria-valuemin="0" aria-valuemax="100">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Indirect Mappings</span>
+                                <strong>{{ stats.indirect_count }} ({{ "%.1f"|format(stats.indirect_percentage) }}%)</strong>
+                            </div>
+                            <div class="progress progress-thin">
+                                <div class="progress-bar bg-info" role="progressbar" 
+                                     style="width: {{ stats.indirect_percentage }}%"
+                                     aria-valuenow="{{ stats.indirect_percentage }}" 
+                                     aria-valuemin="0" aria-valuemax="100">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">High Confidence (>80%)</span>
+                                <strong>{{ stats.high_confidence_count }} ({{ "%.1f"|format(stats.high_confidence_percentage) }}%)</strong>
+                            </div>
+                            <div class="progress progress-thin">
+                                <div class="progress-bar bg-success" role="progressbar" 
+                                     style="width: {{ stats.high_confidence_percentage }}%"
+                                     aria-valuenow="{{ stats.high_confidence_percentage }}" 
+                                     aria-valuemin="0" aria-valuemax="100">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Medium Confidence (50-80%)</span>
+                                <strong>{{ stats.medium_confidence_count }} ({{ "%.1f"|format(stats.medium_confidence_percentage) }}%)</strong>
+                            </div>
+                            <div class="progress progress-thin">
+                                <div class="progress-bar bg-warning" role="progressbar" 
+                                     style="width: {{ stats.medium_confidence_percentage }}%"
+                                     aria-valuenow="{{ stats.medium_confidence_percentage }}" 
+                                     aria-valuemin="0" aria-valuemax="100">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+// Mapping Growth Chart
+const growthData = {{ user_growth|tojson }};
+const mappingGrowthTrace = {
+    x: growthData.map(d => d.date),
+    y: growthData.map(d => d.count),
+    type: 'scatter',
+    mode: 'lines+markers',
+    name: 'Mappings Created',
+    line: {
+        color: '#007bff',
+        width: 3
+    },
+    marker: {
+        size: 8,
+        color: '#007bff'
+    },
+    fill: 'tozeroy',
+    fillcolor: 'rgba(0, 123, 255, 0.1)'
+};
+
+const growthLayout = {
+    margin: { t: 20, r: 20, b: 40, l: 50 },
+    xaxis: {
+        title: 'Date',
+        showgrid: false
+    },
+    yaxis: {
+        title: 'Number of Mappings',
+        showgrid: true,
+        gridcolor: '#e9ecef'
+    },
+    hovermode: 'x unified',
+    plot_bgcolor: '#fff',
+    paper_bgcolor: '#fff'
+};
+
+Plotly.newPlot('mappingGrowthChart', [mappingGrowthTrace], growthLayout, {responsive: true});
+
+// Mapping Types Pie Chart
+const typesData = {{ mappings_by_type|tojson }};
+const pieTrace = {
+    values: typesData.map(d => d.count),
+    labels: typesData.map(d => d.type),
+    type: 'pie',
+    hole: 0.4,
+    marker: {
+        colors: ['#28a745', '#17a2b8', '#ffc107', '#6c757d']
+    },
+    textinfo: 'label+percent',
+    textposition: 'outside'
+};
+
+const pieLayout = {
+    margin: { t: 20, r: 20, b: 20, l: 20 },
+    showlegend: true,
+    legend: {
+        orientation: 'v',
+        x: 1,
+        y: 0.5
+    }
+};
+
+Plotly.newPlot('mappingTypesPie', [pieTrace], pieLayout, {responsive: true});
+
+// Confidence Distribution Chart
+const confidenceRanges = {{ confidence_ranges|tojson }};
+const confidenceTrace = {
+    x: confidenceRanges.map(d => d.range),
+    y: confidenceRanges.map(d => d.count),
+    type: 'bar',
+    marker: {
+        color: ['#dc3545', '#ffc107', '#28a745'],
+        line: {
+            color: '#fff',
+            width: 2
+        }
+    },
+    text: confidenceRanges.map(d => d.count),
+    textposition: 'auto'
+};
+
+const confidenceLayout = {
+    margin: { t: 20, r: 20, b: 60, l: 50 },
+    xaxis: {
+        title: 'Confidence Range',
+        showgrid: false
+    },
+    yaxis: {
+        title: 'Number of Mappings',
+        showgrid: true,
+        gridcolor: '#e9ecef'
+    },
+    plot_bgcolor: '#fff',
+    paper_bgcolor: '#fff'
+};
+
+Plotly.newPlot('confidenceTrendsChart', [confidenceTrace], confidenceLayout, {responsive: true});
+
+// System Usage Chart
+const systemData = {{ system_usage|tojson }};
+const systemTrace = {
+    x: systemData.map(d => d.count),
+    y: systemData.map(d => d.system),
+    type: 'bar',
+    orientation: 'h',
+    marker: {
+        color: '#007bff',
+        line: {
+            color: '#fff',
+            width: 2
+        }
+    }
+};
+
+const systemLayout = {
+    margin: { t: 20, r: 20, b: 40, l: 100 },
+    xaxis: {
+        title: 'Number of Mappings',
+        showgrid: true,
+        gridcolor: '#e9ecef'
+    },
+    yaxis: {
+        showgrid: false
+    },
+    plot_bgcolor: '#fff',
+    paper_bgcolor: '#fff'
+};
+
+Plotly.newPlot('systemUsageChart', [systemTrace], systemLayout, {responsive: true});
+
+// Period selector for mapping growth chart
+document.querySelectorAll('[data-period]').forEach(btn => {
+    btn.addEventListener('click', function() {
+        // Remove active class from all buttons
+        document.querySelectorAll('[data-period]').forEach(b => b.classList.remove('active'));
+        // Add active class to clicked button
+        this.classList.add('active');
+        
+        const period = this.dataset.period;
+        // In a real implementation, you would fetch new data based on the period
+        console.log('Loading data for period:', period);
+    });
+});
+</script>
+{% endblock %}

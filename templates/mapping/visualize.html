@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block title %}Mapping Visualization - TRADMED-ICD-11 API{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mapping-detail-card {
+        transition: transform 0.2s;
+    }
+    .mapping-detail-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .confidence-meter {
+        height: 30px;
+        border-radius: 15px;
+        overflow: hidden;
+        background: #f8f9fa;
+    }
+    .confidence-fill {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+        transition: width 0.5s ease;
+    }
+    .term-badge {
+        display: inline-block;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 500;
+        margin: 4px;
+    }
+    /* 3D visualization removed for performance (containers removed from page) */
+    .fhir-code {
+        background: #f8f9fa;
+        border-left: 4px solid #28a745;
+        padding: 15px;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        font-size: 0.9rem;
+        max-height: 400px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="card-title mb-2">
+                                <i class="fas fa-eye me-3"></i>Mapping Visualization
+                            </h1>
+                            <p class="card-text mb-0">Detailed view of TRADMED to ICD-11 mapping</p>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('mapping.index') }}" class="btn btn-light">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Mappings
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Mapping Details -->
+        <div class="col-lg-6">
+            <div class="card mapping-detail-card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-leaf me-2"></i>TRADMED Term
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <h4 class="text-success mb-3">{{ mapping.tradmed_term.term_name }}</h4>
+                    
+                    <div class="mb-3">
+                        <span class="term-badge bg-success text-white">
+                            <i class="fas fa-tag me-1"></i>{{ mapping.tradmed_term.system }}
+                        </span>
+                        <span class="term-badge bg-info text-white">
+                            <i class="fas fa-cube me-1"></i>{{ mapping.tradmed_term.term_type }}
+                        </span>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong><i class="fas fa-info-circle me-2"></i>Description:</strong>
+                        <p class="text-muted">{{ mapping.tradmed_term.description if mapping.tradmed_term.description else 'No description available' }}</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong><i class="fas fa-stethoscope me-2"></i>Symptoms:</strong>
+                        <p class="text-muted">{{ mapping.tradmed_term.symptoms if mapping.tradmed_term.symptoms else 'No symptoms listed' }}</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong><i class="fas fa-pills me-2"></i>Treatments:</strong>
+                        <p class="text-muted">{{ mapping.tradmed_term.treatments if mapping.tradmed_term.treatments else 'No treatments listed' }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mapping-detail-card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-code me-2"></i>ICD-11 Term
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <h4 class="text-primary mb-3">
+                        <span class="badge bg-primary">{{ mapping.icd11_term.icd_code }}</span>
+                        {{ mapping.icd11_term.term_name }}
+                    </h4>
+                    
+                    <div class="mb-3">
+                        <span class="term-badge bg-primary text-white">
+                            <i class="fas fa-folder me-1"></i>{{ mapping.icd11_term.category }}
+                        </span>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong><i class="fas fa-info-circle me-2"></i>Description:</strong>
+                        <p class="text-muted">{{ mapping.icd11_term.description if mapping.icd11_term.description else 'No description available' }}</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong><i class="fas fa-stethoscope me-2"></i>Clinical Features:</strong>
+                        <p class="text-muted">{{ mapping.icd11_term.symptoms if mapping.icd11_term.symptoms else 'No clinical features listed' }}</p>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong><i class="fas fa-pills me-2"></i>Standard Treatments:</strong>
+                        <p class="text-muted">{{ mapping.icd11_term.treatments if mapping.icd11_term.treatments else 'No standard treatments listed' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mapping Analysis -->
+        <div class="col-lg-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Mapping Analysis
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <strong>Confidence Score</strong>
+                        </label>
+                        {% with confidence_percent = (mapping.confidence_score * 100)|int %}
+                        <div class="confidence-meter">
+                            <div class="confidence-fill {% if confidence_percent >= 75 %}bg-success{% elif confidence_percent >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                style="width: {{ confidence_percent }}%">
+                                {{ confidence_percent }}%
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            {% if confidence_percent >= 75 %}
+                                High confidence - Well-supported mapping
+                            {% elif confidence_percent >= 50 %}
+                                Moderate confidence - Review recommended
+                            {% else %}
+                                Low confidence - Requires expert validation
+                            {% endif %}
+                        </small>
+                        {% endwith %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <strong>Mapping Type</strong>
+                        </label>
+                        <div>
+                            {% if mapping.mapping_type == 'direct' %}
+                                <span class="badge bg-success fs-6">
+                                    <i class="fas fa-arrow-right me-1"></i>Direct Mapping
+                                </span>
+                            {% elif mapping.mapping_type == 'indirect' %}
+                                <span class="badge bg-info fs-6">
+                                    <i class="fas fa-random me-1"></i>Indirect Mapping
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning fs-6">
+                                    <i class="fas fa-lightbulb me-1"></i>Suggested
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <strong>Verification Status</strong>
+                        </label>
+                        <div>
+                            {% if mapping.is_verified %}
+                                <span class="badge bg-success fs-6">
+                                    <i class="fas fa-check-circle me-1"></i>Verified
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary fs-6">
+                                    <i class="fas fa-clock me-1"></i>Pending Review
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if mapping.reasoning %}
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <strong><i class="fas fa-comment me-2"></i>Reasoning</strong>
+                        </label>
+                        <div class="alert alert-info">
+                            {{ mapping.reasoning }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <strong><i class="fas fa-calendar me-2"></i>Metadata</strong>
+                        </label>
+                        <ul class="list-unstyled text-muted">
+                            <li><strong>Created:</strong> {{ mapping.created_at.strftime('%Y-%m-%d %H:%M') }}</li>
+                            <li><strong>Updated:</strong> {{ mapping.updated_at.strftime('%Y-%m-%d %H:%M') }}</li>
+                            <li><strong>Created by:</strong> {{ mapping.user.username }}</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary" onclick="generateFHIR('{{ mapping.id }}')">
+                            <i class="fas fa-code me-2"></i>Generate FHIR Resources
+                        </button>
+                        <button class="btn btn-success" onclick="exportMapping('{{ mapping.id }}')">
+                            <i class="fas fa-download me-2"></i>Export Mapping
+                        </button>
+                        {% if not mapping.is_verified and current_user.role in ['admin', 'doctor', 'researcher'] %}
+                        <button class="btn btn-warning" onclick="verifyMapping('{{ mapping.id }}')">
+                            <i class="fas fa-check me-2"></i>Mark as Verified
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3D visualization removed from UI to improve performance -->
+        </div>
+    </div>
+
+    <!-- FHIR Resources Display (Hidden by default) -->
+    <div class="row mt-4" id="fhirSection" style="display: none;">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-fire me-2"></i>FHIR Resources
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="fhir-code" id="fhirOutput">
+                        <i class="fas fa-spinner fa-spin me-2"></i>Generating FHIR resources...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Visualization removed: keep page-level helpers (FHIR/export/verify) below
+function generateFHIR(mappingId) {
+    const section = document.getElementById('fhirSection');
+    const output = document.getElementById('fhirOutput');
+    
+    if (!section || !output) {
+        console.error('FHIR section elements not found');
+        alert('Error: Page elements not loaded properly');
+        return;
+    }
+    
+    section.style.display = 'block';
+    output.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating FHIR resources...';
+    
+    console.log('Fetching FHIR resources for mapping ID:', mappingId);
+    
+    fetch(`/mapping/generate-fhir/${mappingId}`)
+        .then(response => {
+            console.log('Response status:', response.status);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('FHIR response data:', data);
+            if (data.success && data.fhir_resources) {
+                output.innerHTML = '<pre style="max-height: 500px; overflow-y: auto;">' + 
+                    JSON.stringify(data.fhir_resources, null, 2) + '</pre>';
+            } else {
+                const errorMsg = data.message || 'Failed to generate FHIR resources';
+                output.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>FHIR Generation Issue:</strong><br>
+                        ${errorMsg}<br>
+                        <small class="text-muted mt-2 d-block">
+                            This may occur if the Gemini API key is not configured or the AI service is unavailable.
+                            Check the server logs for more details.
+                        </small>
+                    </div>`;
+            }
+        })
+        .catch(error => {
+            console.error('FHIR fetch error:', error);
+            output.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-times-circle me-2"></i>
+                    <strong>Request Failed:</strong><br>
+                    ${error.message}<br>
+                    <small class="text-muted mt-2 d-block">
+                        Please check your network connection and ensure the server is running.
+                    </small>
+                </div>`;
+        });
+}
+
+function exportMapping(mappingId) {
+    window.location.href = `/mapping/export?format=json&id=${mappingId}`;
+}
+
+function verifyMapping(mappingId) {
+    if (confirm('Mark this mapping as verified?')) {
+        fetch(`/mapping/verify/${mappingId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.message || 'Failed to verify mapping');
+            }
+        })
+        .catch(error => alert('Error: ' + error.message));
+    }
+}
+</script>
+{% endblock %}

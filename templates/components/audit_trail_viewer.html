@@ -1,0 +1,795 @@
+<!-- Audit Trail Viewer Component -->
+<!-- Clean UI for displaying mapping decision history and AI reasoning -->
+
+<div class="audit-trail-viewer">
+    <div class="audit-header">
+        <div class="row align-items-center mb-4">
+            <div class="col">
+                <h4 class="mb-0">
+                    <i class="fas fa-history me-2 text-primary"></i>
+                    Mapping Audit Trail
+                </h4>
+                <p class="text-muted mb-0">Complete decision history and AI reasoning transparency</p>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-outline-primary btn-sm" onclick="exportAuditTrail()">
+                    <i class="fas fa-download me-1"></i>Export
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mapping Overview Card -->
+    <div class="mapping-overview-card card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="mapping-display">
+                        <div class="tradmed-term">
+                            <span class="system-label tradmed">TRADMED</span>
+                            <h5 class="term-name mb-1" id="tradmed-term-name">JWARA</h5>
+                            <p class="system-detail mb-0 text-muted">Ayurveda</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-1 text-center">
+                    <i class="fas fa-arrow-right fa-2x text-primary mapping-arrow"></i>
+                </div>
+                <div class="col-md-5">
+                    <div class="mapping-display">
+                        <div class="icd11-term">
+                            <span class="system-label icd11">ICD-11</span>
+                            <h5 class="term-name mb-1" id="icd11-term-code">MG26 - Fever (Pyrexia)</h5>
+                            <div class="confidence-display">
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" id="confidence-fill" style="width: 85%"></div>
+                                </div>
+                                <span class="confidence-text" id="confidence-text">85% Confidence</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Decision Explainability Section -->
+    <div class="ai-explainability-section">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="fas fa-brain me-2 text-info"></i>
+                    AI Decision Explainability
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="ai-model-info">
+                            <h6 class="fw-bold mb-2">
+                                <i class="fas fa-robot me-1"></i>AI Analysis
+                            </h6>
+                            <div class="ai-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Decision made:</span>
+                                    <span class="detail-value" id="decision-timestamp">2025-10-25T02:39:52</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="confidence-breakdown">
+                            <h6 class="fw-bold mb-2">
+                                <i class="fas fa-chart-bar me-1"></i>Confidence Breakdown
+                            </h6>
+                            <div class="confidence-meters" id="confidence-breakdown">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alternatives Considered -->
+    <div class="alternatives-section">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="fas fa-list-alt me-2 text-warning"></i>
+                    Alternatives Considered
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alternatives-list" id="alternatives-list">
+                    <!-- Example alternatives -->
+                    <div class="alternative-item">
+                        <div class="row align-items-center">
+                            <div class="col-md-2">
+                                <span class="icd-code">1A40</span>
+                            </div>
+                            <div class="col-md-6">
+                                <span class="alternative-name">Viral fever...</span>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="confidence-badge confidence-high">75%</div>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <button class="btn btn-outline-info btn-sm" onclick="showAlternativeDetails('1A40')">
+                                    <i class="fas fa-eye me-1"></i>Details
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alternative-item">
+                        <div class="row align-items-center">
+                            <div class="col-md-2">
+                                <span class="icd-code">MD11.0</span>
+                            </div>
+                            <div class="col-md-6">
+                                <span class="alternative-name">Fever of other and unknown origin...</span>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="confidence-badge confidence-medium">70%</div>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <button class="btn btn-outline-info btn-sm" onclick="showAlternativeDetails('MD11.0')">
+                                    <i class="fas fa-eye me-1"></i>Details
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Complete Audit Timeline -->
+    <div class="audit-timeline-section">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="fas fa-timeline me-2 text-success"></i>
+                    Complete Audit Timeline
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="timeline" id="audit-timeline">
+                    <!-- Timeline Item -->
+                    <div class="timeline-item">
+                        <div class="timeline-marker created">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="timeline-header">
+                                <h6 class="timeline-title">CREATED</h6>
+                                <span class="timeline-timestamp" id="created-timestamp">2025-10-25T02:39:52</span>
+                            </div>
+                            <div class="timeline-body">
+                                <div class="ai-reasoning-steps" id="ai-reasoning-steps">
+                                    <h6 class="reasoning-title">AI Reasoning Steps:</h6>
+                                    <div class="reasoning-step">
+                                        <div class="step-number">1</div>
+                                        <div class="step-content">
+                                            <p class="step-description">Analyzed symptom similarity between TRADMED term and ICD-11 concepts</p>
+                                            <div class="step-confidence">
+                                                <div class="confidence-bar-sm">
+                                                    <div class="confidence-fill-sm" style="width: 82%"></div>
+                                                </div>
+                                                <span class="confidence-value">82%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="reasoning-step">
+                                        <div class="step-number">2</div>
+                                        <div class="step-content">
+                                            <p class="step-description">Evaluated semantic similarity using medical ontology</p>
+                                            <div class="step-confidence">
+                                                <div class="confidence-bar-sm">
+                                                    <div class="confidence-fill-sm" style="width: 78%"></div>
+                                                </div>
+                                                <span class="confidence-value">78%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="reasoning-step">
+                                        <div class="step-number">3</div>
+                                        <div class="step-content">
+                                            <p class="step-description">Applied contextual mapping rules for traditional medicine concepts</p>
+                                            <div class="step-confidence">
+                                                <div class="confidence-bar-sm">
+                                                    <div class="confidence-fill-sm" style="width: 85%"></div>
+                                                </div>
+                                                <span class="confidence-value">85%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="user-context mt-3">
+                                    <small class="text-muted">
+                                        <i class="fas fa-user me-1"></i>User ID: <span id="user-id">1</span> | 
+                                        <i class="fas fa-map-marker-alt me-1"></i><span id="user-ip">127.0.0.1</span>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.audit-trail-viewer {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.mapping-overview-card {
+    border: none;
+    background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%);
+}
+
+.mapping-display {
+    text-align: center;
+}
+
+.system-label {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.system-label.tradmed {
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    color: white;
+}
+
+.system-label.icd11 {
+    background: linear-gradient(45deg, #f093fb, #f5576c);
+    color: white;
+}
+
+.term-name {
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.mapping-arrow {
+    animation: pulse 2s infinite;
+}
+
+.confidence-display {
+    margin-top: 12px;
+}
+
+.confidence-bar {
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+
+.confidence-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #28a745, #20c997);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+}
+
+.confidence-text {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #28a745;
+}
+
+.ai-details .detail-item {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f3f4;
+}
+
+.detail-label {
+    font-weight: 500;
+    color: #6c757d;
+}
+
+.detail-value {
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.confidence-meters .meter-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.meter-label {
+    flex: 1;
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.meter-bar {
+    flex: 2;
+    height: 6px;
+    background: #e9ecef;
+    border-radius: 3px;
+    margin: 0 8px;
+    overflow: hidden;
+}
+
+.meter-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+}
+
+.alternative-item {
+    padding: 16px;
+    margin-bottom: 8px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.alternative-item:hover {
+    background: #e9ecef;
+    transform: translateX(4px);
+}
+
+.icd-code {
+    font-family: 'Courier New', monospace;
+    font-weight: 600;
+    color: #495057;
+    background: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid #dee2e6;
+}
+
+.alternative-name {
+    font-weight: 500;
+    color: #2c3e50;
+}
+
+.confidence-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.confidence-badge.confidence-high {
+    background: #d4edda;
+    color: #155724;
+}
+
+.confidence-badge.confidence-medium {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.confidence-badge.confidence-low {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.timeline {
+    position: relative;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 30px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 80px;
+    margin-bottom: 32px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: 18px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: white;
+}
+
+.timeline-marker.created {
+    background: linear-gradient(135deg, #28a745, #20c997);
+}
+
+.timeline-content {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.timeline-title {
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.timeline-timestamp {
+    color: #6c757d;
+    font-size: 0.875rem;
+    font-family: 'Courier New', monospace;
+}
+
+.reasoning-title {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 16px;
+}
+
+.reasoning-step {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 16px;
+}
+
+.step-number {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.875rem;
+    margin-right: 16px;
+}
+
+.step-content {
+    flex: 1;
+}
+
+.step-description {
+    margin: 0 0 12px 0;
+    color: #495057;
+    line-height: 1.5;
+}
+
+.step-confidence {
+    display: flex;
+    align-items: center;
+}
+
+.confidence-bar-sm {
+    width: 100px;
+    height: 4px;
+    background: #e9ecef;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-right: 8px;
+}
+
+.confidence-fill-sm {
+    height: 100%;
+    background: linear-gradient(90deg, #28a745, #20c997);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+}
+
+.confidence-value {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #28a745;
+}
+
+.user-context {
+    background: #f8f9fa;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.7;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .mapping-overview-card .row {
+        text-align: center;
+    }
+    
+    .mapping-arrow {
+        margin: 16px 0;
+        transform: rotate(90deg);
+    }
+    
+    .timeline-item {
+        padding-left: 60px;
+    }
+    
+    .alternative-item .row > div {
+        margin-bottom: 8px;
+    }
+}
+</style>
+
+<script>
+// Audit Trail JavaScript Functions
+function loadAuditTrail(mappingId, sessionId) {
+    const url = sessionId ? `/audit/session/${sessionId}` : `/audit/mapping/${mappingId}`;
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.chain && data.chain.length > 0) {
+                populateAuditTrail(data.chain);
+            }
+        })
+        .catch(error => {
+            console.error('Failed to load audit trail:', error);
+            showErrorMessage('Failed to load audit trail data');
+        });
+}
+
+function populateAuditTrail(auditChain) {
+    // Populate mapping overview
+    const firstEntry = auditChain[0];
+    if (firstEntry.tradmed_term_name) {
+        document.getElementById('tradmed-term-name').textContent = firstEntry.tradmed_term_name;
+    }
+    if (firstEntry.icd11_code && firstEntry.icd11_term_name) {
+        document.getElementById('icd11-term-code').textContent = `${firstEntry.icd11_code} - ${firstEntry.icd11_term_name}`;
+    }
+    if (firstEntry.confidence_score) {
+        const confidence = Math.round(firstEntry.confidence_score * 100);
+        document.getElementById('confidence-fill').style.width = `${confidence}%`;
+        document.getElementById('confidence-text').textContent = `${confidence}% Confidence`;
+    }
+    
+    // Populate timeline
+    populateTimeline(auditChain);
+    
+    // Populate alternatives
+    if (firstEntry.alternatives_considered) {
+        populateAlternatives(firstEntry.alternatives_considered);
+    }
+    
+    // Populate confidence breakdown
+    if (firstEntry.ai_reasoning_steps) {
+        populateConfidenceBreakdown(firstEntry.ai_reasoning_steps);
+    }
+}
+
+function populateTimeline(auditChain) {
+    const timeline = document.getElementById('audit-timeline');
+    timeline.innerHTML = '';
+    
+    auditChain.forEach((entry, index) => {
+        const timelineItem = createTimelineItem(entry, index);
+        timeline.appendChild(timelineItem);
+    });
+}
+
+function createTimelineItem(entry, index) {
+    const item = document.createElement('div');
+    item.className = 'timeline-item';
+    
+    const eventType = entry.event_type || 'unknown';
+    const timestamp = formatTimestamp(entry.timestamp);
+    const reasoningSteps = entry.ai_reasoning_steps || [];
+    
+    item.innerHTML = `
+        <div class="timeline-marker ${eventType.toLowerCase().replace('_', '-')}">
+            <i class="fas fa-${getEventIcon(eventType)}"></i>
+        </div>
+        <div class="timeline-content">
+            <div class="timeline-header">
+                <h6 class="timeline-title">${getEventTitle(eventType)}</h6>
+                <span class="timeline-timestamp">${timestamp}</span>
+            </div>
+            <div class="timeline-body">
+                ${reasoningSteps.length > 0 ? createReasoningSteps(reasoningSteps) : ''}
+                ${entry.final_decision ? `<p class="decision-text"><strong>Decision:</strong> ${entry.final_decision}</p>` : ''}
+                <div class="user-context mt-3">
+                    <small class="text-muted">
+                        <i class="fas fa-user me-1"></i>User ID: ${entry.user_id || 'System'} | 
+                        <i class="fas fa-map-marker-alt me-1"></i>${hideIPAddress(entry.ip_address)}
+                    </small>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    return item;
+}
+
+function createReasoningSteps(steps) {
+    return `
+        <div class="ai-reasoning-steps">
+            <h6 class="reasoning-title">AI Reasoning Steps:</h6>
+            ${steps.map((step, index) => `
+                <div class="reasoning-step">
+                    <div class="step-number">${step.step_number || index + 1}</div>
+                    <div class="step-content">
+                        <p class="step-description">${step.reasoning || step.action || 'Processing step'}</p>
+                        <div class="step-confidence">
+                            <div class="confidence-bar-sm">
+                                <div class="confidence-fill-sm" style="width: ${Math.round((step.confidence || 0) * 100)}%"></div>
+                            </div>
+                            <span class="confidence-value">${Math.round((step.confidence || 0) * 100)}%</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+function populateAlternatives(alternatives) {
+    const alternativesList = document.getElementById('alternatives-list');
+    alternativesList.innerHTML = '';
+    
+    alternatives.slice(0, 5).forEach(alt => { // Show top 5 alternatives
+        const altItem = document.createElement('div');
+        altItem.className = 'alternative-item';
+        
+        const confidence = Math.round((alt.confidence || 0) * 100);
+        const confidenceClass = confidence >= 75 ? 'confidence-high' : 
+                               confidence >= 50 ? 'confidence-medium' : 'confidence-low';
+        
+        altItem.innerHTML = `
+            <div class="row align-items-center">
+                <div class="col-md-2">
+                    <span class="icd-code">${alt.icd_code || 'N/A'}</span>
+                </div>
+                <div class="col-md-6">
+                    <span class="alternative-name">${alt.term_name || 'Unknown term'}</span>
+                </div>
+                <div class="col-md-2">
+                    <div class="confidence-badge ${confidenceClass}">${confidence}%</div>
+                </div>
+                <div class="col-md-2 text-end">
+                    <button class="btn btn-outline-info btn-sm" onclick="showAlternativeDetails('${alt.icd_code}')">
+                        <i class="fas fa-eye me-1"></i>Details
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        alternativesList.appendChild(altItem);
+    });
+}
+
+function populateConfidenceBreakdown(reasoningSteps) {
+    const breakdownDiv = document.getElementById('confidence-breakdown');
+    breakdownDiv.innerHTML = '';
+    
+    reasoningSteps.forEach((step, index) => {
+        const confidence = Math.round((step.confidence || 0) * 100);
+        const meterItem = document.createElement('div');
+        meterItem.className = 'meter-item';
+        
+        meterItem.innerHTML = `
+            <span class="meter-label">Step ${index + 1}</span>
+            <div class="meter-bar">
+                <div class="meter-fill" style="width: ${confidence}%; background: linear-gradient(90deg, #28a745, #20c997);"></div>
+            </div>
+            <span class="confidence-value">${confidence}%</span>
+        `;
+        
+        breakdownDiv.appendChild(meterItem);
+    });
+}
+
+function getEventIcon(eventType) {
+    const icons = {
+        'mapping_created': 'plus',
+        'ai_suggestion': 'brain',
+        'user_decision': 'user-check',
+        'expert_review': 'user-graduate',
+        'system_action': 'cog'
+    };
+    return icons[eventType] || 'circle';
+}
+
+function getEventTitle(eventType) {
+    const titles = {
+        'mapping_created': 'CREATED',
+        'ai_suggestion': 'AI ANALYSIS',
+        'user_decision': 'USER DECISION',
+        'expert_review': 'EXPERT REVIEW',
+        'system_action': 'SYSTEM ACTION'
+    };
+    return titles[eventType] || eventType.replace('_', ' ').toUpperCase();
+}
+
+function formatTimestamp(timestamp) {
+    if (!timestamp) return 'Unknown time';
+    try {
+        const date = new Date(timestamp);
+        return date.toISOString().slice(0, 19).replace('T', 'T');
+    } catch {
+        return timestamp;
+    }
+}
+
+function hideIPAddress(ipAddress) {
+    if (!ipAddress) return '127.0.0.1';
+    // Hide last octet for privacy (as requested by user)
+    return ipAddress.replace(/\.\d+$/, '.***');
+}
+
+function showAlternativeDetails(icdCode) {
+    // Show modal with alternative details
+    alert(`Alternative details for ${icdCode} - Feature coming soon!`);
+}
+
+function exportAuditTrail() {
+    // Export audit trail data
+    window.open('/audit/export?format=json', '_blank');
+}
+
+function showErrorMessage(message) {
+    // Show error message (implement toast notification)
+    console.error(message);
+}
+
+// Initialize audit trail on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if we have URL parameters for mapping or session
+    const urlParams = new URLSearchParams(window.location.search);
+    const mappingId = urlParams.get('mapping_id');
+    const sessionId = urlParams.get('session_id');
+    
+    if (mappingId || sessionId) {
+        loadAuditTrail(mappingId, sessionId);
+    }
+});
+</script>

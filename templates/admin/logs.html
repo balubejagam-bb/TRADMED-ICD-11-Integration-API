@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}System Logs - Admin Panel{% endblock %}
+
+{% block body_class %}class="admin-page"{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-file-alt"></i> System Logs</h2>
+                <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Admin
+                </a>
+            </div>
+
+            <!-- System Logs Table -->
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list"></i> Recent Activity Logs
+                        <span class="badge bg-light text-dark ms-2">{{ logs.total }} total</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th style="width: 5%;">ID</th>
+                                    <th style="width: 15%;">Timestamp</th>
+                                    <th style="width: 15%;">User</th>
+                                    <th style="width: 20%;">Action</th>
+                                    <th style="width: 45%;">Details</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if logs.items %}
+                                    {% for log in logs.items %}
+                                    <tr>
+                                        <td>{{ log.id }}</td>
+                                        <td>
+                                            <small>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') if log.timestamp else 'N/A' }}</small>
+                                        </td>
+                                        <td>
+                                            {% if log.user %}
+                                                <strong>{{ log.user.username }}</strong>
+                                                {% if log.user.role == 'admin' %}
+                                                    <span class="badge bg-danger">Admin</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="text-muted">System</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if 'verify' in log.action %}
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-check-circle"></i> {{ log.action }}
+                                                </span>
+                                            {% elif 'delete' in log.action %}
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-trash"></i> {{ log.action }}
+                                                </span>
+                                            {% elif 'create' in log.action %}
+                                                <span class="badge bg-primary">
+                                                    <i class="fas fa-plus-circle"></i> {{ log.action }}
+                                                </span>
+                                            {% elif 'update' in log.action or 'toggle' in log.action %}
+                                                <span class="badge bg-warning">
+                                                    <i class="fas fa-edit"></i> {{ log.action }}
+                                                </span>
+                                            {% elif 'send' in log.action %}
+                                                <span class="badge bg-info">
+                                                    <i class="fas fa-paper-plane"></i> {{ log.action }}
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ log.action }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <small>{{ log.details if log.details else '-' }}</small>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">
+                                            <i class="fas fa-info-circle"></i> No logs found
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if logs.pages > 1 %}
+                    <nav aria-label="Log pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if logs.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.logs', page=logs.prev_num) }}">
+                                        <i class="fas fa-chevron-left"></i> Previous
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="fas fa-chevron-left"></i> Previous</span>
+                                </li>
+                            {% endif %}
+
+                            {% for page_num in logs.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                                {% if page_num %}
+                                    <li class="page-item {% if page_num == logs.page %}active{% endif %}">
+                                        <a class="page-link" href="{{ url_for('admin.logs', page=page_num) }}">
+                                            {{ page_num }}
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if logs.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.logs', page=logs.next_num) }}">
+                                        Next <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Next <i class="fas fa-chevron-right"></i></span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Info Card -->
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-info-circle text-info"></i> About System Logs</h6>
+                    <ul class="mb-0">
+                        <li>System logs track all administrative actions and important system events</li>
+                        <li>Logs are displayed in reverse chronological order (newest first)</li>
+                        <li>Admin actions are automatically logged for audit purposes</li>
+                        <li>Logs help track system usage and troubleshoot issues</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

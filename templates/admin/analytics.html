@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Admin Panel{% endblock %}
+
+{% block body_class %}class="admin-page"{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-chart-line"></i> System Analytics</h2>
+                <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Admin
+                </a>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card text-white bg-primary">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title">Total Users</h6>
+                                    <h2 class="mb-0">{{ total_users }}</h2>
+                                </div>
+                                <i class="fas fa-users fa-3x opacity-50"></i>
+                            </div>
+                            <small>{{ active_users }} active</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-success">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title">Total Mappings</h6>
+                                    <h2 class="mb-0">{{ total_mappings }}</h2>
+                                </div>
+                                <i class="fas fa-exchange-alt fa-3x opacity-50"></i>
+                            </div>
+                            <small>{{ verified_mappings }} verified</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-info">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title">Active Today</h6>
+                                    <h2 class="mb-0">{{ active_users_today }}</h2>
+                                </div>
+                                <i class="fas fa-user-check fa-3x opacity-50"></i>
+                            </div>
+                            <small>users logged in today</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-warning">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="card-title">Verification Rate</h6>
+                                    <h2 class="mb-0">
+                                        {% if total_mappings > 0 %}
+                                            {{ "%.1f"|format((verified_mappings / total_mappings) * 100) }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </h2>
+                                </div>
+                                <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                            </div>
+                            <small>mappings verified</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-area"></i> User Growth</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="userGrowthChart"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Mappings by Type</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="mappingTypeChart"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Statistics -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-table"></i> Detailed Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-users"></i> User Statistics</h6>
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Metric</th>
+                                        <th class="text-end">Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Total Users</td>
+                                        <td class="text-end"><strong>{{ total_users }}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Active Users</td>
+                                        <td class="text-end"><strong>{{ active_users }}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Inactive Users</td>
+                                        <td class="text-end"><strong>{{ total_users - active_users }}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Active Today</td>
+                                        <td class="text-end"><strong>{{ active_users_today }}</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-exchange-alt"></i> Mapping Statistics</h6>
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th class="text-end">Count</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in mappings_by_type %}
+                                    <tr>
+                                        <td>{{ row.mapping_type|capitalize }}</td>
+                                        <td class="text-end"><strong>{{ row.count }}</strong></td>
+                                    </tr>
+                                    {% endfor %}
+                                    <tr class="table-active">
+                                        <td><strong>Total</strong></td>
+                                        <td class="text-end"><strong>{{ total_mappings }}</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+// User Growth Chart
+const userGrowthData = {{ user_growth|tojson }};
+const userGrowthTrace = {
+    x: userGrowthData.map(d => d.date),
+    y: userGrowthData.map((d, i) => {
+        // Cumulative sum
+        return userGrowthData.slice(0, i + 1).reduce((sum, item) => sum + item.count, 0);
+    }),
+    type: 'scatter',
+    mode: 'lines+markers',
+    name: 'Total Users',
+    line: { color: '#0d6efd', width: 3 },
+    marker: { size: 6 }
+};
+
+const userGrowthLayout = {
+    xaxis: { title: 'Date' },
+    yaxis: { title: 'Total Users' },
+    margin: { t: 20, r: 20, b: 40, l: 50 },
+    height: 300
+};
+
+Plotly.newPlot('userGrowthChart', [userGrowthTrace], userGrowthLayout, {responsive: true});
+
+// Mapping Type Chart
+const mappingTypeData = {{ mappings_by_type|tojson }};
+const mappingTypePie = {
+    labels: mappingTypeData.map(d => d.mapping_type),
+    values: mappingTypeData.map(d => d.count),
+    type: 'pie',
+    marker: {
+        colors: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6c757d']
+    }
+};
+
+const mappingTypeLayout = {
+    margin: { t: 20, r: 20, b: 20, l: 20 },
+    height: 300
+};
+
+Plotly.newPlot('mappingTypeChart', [mappingTypePie], mappingTypeLayout, {responsive: true});
+</script>
+
+{% endblock %}
